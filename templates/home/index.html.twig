@@ -39,7 +39,7 @@
             <h3>2 · Chat with the CRM</h3>
             <p>Free-text questions in the browser, answered over AJAX by
                <code>qwen2.5:3b</code> running locally in Ollama. The conversation
-               is kept in the session.</p>
+               is kept in the database.</p>
             <a class="btn secondary" href="{{ path('app_chat') }}">Open chat</a>
         </div>
         <div class="card">
@@ -59,7 +59,7 @@
         {% endfor %}
     </div>
 
-    <h2 style="margin-top: 28px;">How it works</h2>
+    <h2>How it works</h2>
     <pre class="arch">
 Browser ──► Symfony controller ──► Symfony AI agent
                                      ├─ tools → Doctrine repositories → PostgreSQL
@@ -68,8 +68,9 @@ Browser ──► Symfony controller ──► Symfony AI agent
 Deal intake: note ──► DealDraft (JSON Schema + Validator)
                      ──► human review/edit ──► INSERT deal</pre>
     <p class="hint">
-        Every step is documented in <code>docs/01</code> … <code>docs/07</code>.
-        Demo data comes from <code>crm:seed</code>; all data lives in the shared
-        PostgreSQL container.
+        Every step is documented in <code>docs/01</code> … <code>docs/10</code>
+        (plus <code>docs/08</code> demo polish and <code>docs/build-along.md</code>).
+        Demo data comes from <code>crm:seed</code>; all data lives in the
+        PostgreSQL <code>db</code> container.
     </p>
 {% endblock %}

@@ -14,7 +14,7 @@
     <div class="table-wrap">
     <table>
         <thead>
-            <tr><th>Stage</th><th>Deals</th><th>Total value</th></tr>
+            <tr><th>Stage</th><th>Deals</th><th class="money">Total value</th></tr>
         </thead>
         <tbody id="pipeline-body">
             {% for row in pipeline %}
@@ -22,7 +22,7 @@
                     <td><span class="stage stage-{{ row.stage }}">{{ row.stage }}</span></td>
                     <td data-count="{{ row.cnt }}">{{ row.cnt }}</td>
                     {# number_format: thousands separator, 0 decimals, comma #}
-                    <td data-total="{{ row.total }}">€{{ row.total|number_format(0, ',', '.') }}</td>
+                    <td class="money" data-total="{{ row.total }}">€{{ row.total|number_format(0, ',', '.') }}</td>
                 </tr>
             {% else %}
                 <tr><td colspan="3">No deals yet — run <code>crm:seed</code>.</td></tr>
@@ -36,7 +36,7 @@
     <div class="table-wrap">
     <table>
         <thead>
-            <tr><th>Title</th><th>Company</th><th>Stage</th><th>Value</th></tr>
+            <tr><th>Title</th><th>Company</th><th>Stage</th><th class="money">Value</th></tr>
         </thead>
         <tbody id="deals-body">
             {% for deal in deals %}
@@ -44,7 +44,7 @@
                     <td>{{ deal.title }}</td>
                     <td><a href="{{ path('app_crm_company', {id: deal.company.id}) }}">{{ deal.company.name }}</a></td>
                     <td><span class="stage stage-{{ deal.stage }}">{{ deal.stage }}</span></td>
-                    <td>€{{ deal.value|number_format(0, ',', '.') }}</td>
+                    <td class="money">€{{ deal.value|number_format(0, ',', '.') }}</td>
                 </tr>
             {% else %}
                 <tr><td colspan="4">No deals yet.</td></tr>

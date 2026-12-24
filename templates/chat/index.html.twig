@@ -9,7 +9,7 @@
                 data-clear-url="{{ path('app_chat_clear') }}"
                 {% if not history %}hidden{% endif %}>New chat</button>
     </div>
-    <p>The agent uses the system prompt <em>"You are a helpful assistant."</em>,
+    <p class="chat-intro">The agent uses the system prompt <em>"You are a helpful assistant."</em>,
        real CRM tools and remembers this conversation in the database.
        Messages are sent with <code>fetch()</code> — no page reload.</p>
 
@@ -29,7 +29,7 @@
         {% endfor %}
     </div>
 
-    <form id="chat-form" method="post" action="{{ path('app_chat_message') }}">
+    <form id="chat-form" class="chat-composer" method="post" action="{{ path('app_chat_message') }}">
         <input id="chat-input"
                type="text"
                name="message"
