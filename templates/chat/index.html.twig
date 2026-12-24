@@ -26,7 +26,11 @@
     <div class="chat-main">
     <div id="chat" class="chat">
         {% for turn in history %}
-            <div class="message {{ turn.role }}">{{ turn.content }}</div>
+            <div class="message {{ turn.role }}">
+                <span class="msg-sender">{{ turn.role == 'user' ? 'You' : 'Agent' }}</span>
+                <span class="msg-text">{{ turn.content }}</span>
+                {% if turn.createdAt is defined and turn.createdAt %}<span class="msg-time">{{ turn.createdAt }}</span>{% endif %}
+            </div>
         {% else %}
             <p class="empty" id="chat-empty">No messages yet — pick a question above or say hello! 👋</p>
         {% endfor %}
@@ -58,11 +62,24 @@
 
         let sending = false;
 
-        /** Append a chat bubble and scroll it into view. */
+        /** Append a chat bubble (sender label + text + time) and scroll it into view. */
         function addBubble(role, text) {
             const div = document.createElement('div');
             div.className = 'message ' + role;
-            div.textContent = text;          // textContent = safe, no HTML injection
+
+            const sender = document.createElement('span');
+            sender.className = 'msg-sender';
+            sender.textContent = role.startsWith('user') ? 'You' : 'Agent';
+
+            const body = document.createElement('span');
+            body.className = 'msg-text';
+            body.textContent = text;          // textContent = safe, no HTML injection
+
+            const time = document.createElement('span');
+            time.className = 'msg-time';
+            time.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            div.append(sender, body, time);
             chat.appendChild(div);
             div.scrollIntoView({ behavior: 'smooth', block: 'end' });
             return div;
@@ -82,6 +99,7 @@
 
             addBubble('user', text);
             const typing = addBubble('assistant typing', 'Thinking…');
+            const typingText = typing.querySelector('.msg-text');
 
             try {
                 const response = await fetch(form.action, {
@@ -99,11 +117,11 @@
 
                 const data = await response.json();
                 typing.classList.remove('typing');
-                typing.textContent = data.content;
+                typingText.textContent = data.content;
             } catch (error) {
                 typing.classList.remove('typing');
                 typing.classList.add('error');
-                typing.textContent = '⚠️ Request failed: ' + error.message;
+                typingText.textContent = '⚠️ Request failed: ' + error.message;
             } finally {
                 typing.scrollIntoView({ behavior: 'smooth', block: 'end' });
                 sendButton.disabled = false;

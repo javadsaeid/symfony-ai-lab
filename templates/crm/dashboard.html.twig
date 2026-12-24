@@ -16,7 +16,7 @@
     <div class="table-wrap">
     <table>
         <thead>
-            <tr><th>Stage</th><th>Deals</th><th class="money">Total value</th></tr>
+            <tr><th>Stage</th><th>Deals</th><th class="money">Total value</th><th>Share</th></tr>
         </thead>
         <tbody id="pipeline-body">
             {% for row in pipeline %}
@@ -25,9 +25,10 @@
                     <td data-count="{{ row.cnt }}">{{ row.cnt }}</td>
                     {# number_format: thousands separator, 0 decimals, comma #}
                     <td class="money" data-total="{{ row.total }}">€{{ row.total|number_format(0, ',', '.') }}</td>
+                    <td class="bar-cell"><span class="bar-track"><span class="bar bar-{{ row.stage }}" style="width: {{ pipelineMax > 0 and row.total > 0 ? (row.total / pipelineMax * 100)|round : 0 }}%"></span></span></td>
                 </tr>
             {% else %}
-                <tr><td colspan="3">No deals yet — run <code>crm:seed</code>.</td></tr>
+                <tr><td colspan="4">No deals yet — run <code>crm:seed</code>.</td></tr>
             {% endfor %}
         </tbody>
     </table>
@@ -301,6 +302,17 @@
                         countCell.textContent = count;
                         totalCell.dataset.total = total;
                         totalCell.textContent = formatEur(total);
+
+                        // Rescale every share bar against the new maximum.
+                        const rows = [...document.querySelectorAll('#pipeline-body tr[data-stage]')];
+                        const maxTotal = Math.max(0, ...rows.map((r) => Number(r.querySelector('td[data-total]').dataset.total) || 0));
+                        rows.forEach((r) => {
+                            const bar = r.querySelector('.bar');
+                            if (bar) {
+                                const t = Number(r.querySelector('td[data-total]').dataset.total) || 0;
+                                bar.style.width = (maxTotal > 0 ? (t / maxTotal * 100) : 0) + '%';
+                            }
+                        });
                     }
 
                     fields.hidden = true;

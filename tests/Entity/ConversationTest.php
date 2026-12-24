@@ -17,7 +17,10 @@ final class ConversationTest extends TestCase
 
         self::assertTrue($conversation->getMessages()->contains($message));
         self::assertSame($conversation, $message->getConversation());
-        self::assertSame(['role' => 'user', 'content' => 'hi'], $message->toArray());
+        $view = $message->toArray();
+        self::assertSame('user', $view['role']);
+        self::assertSame('hi', $view['content']);
+        self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/', $view['createdAt']);
 
         $conversation->addMessage($message); // idempotent
         self::assertCount(1, $conversation->getMessages());

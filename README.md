@@ -23,6 +23,28 @@ the final code step by step — read them alongside the files they discuss
 > home page, suggestion chips, deep links and the New-chat button.
 > Steps 9–10 are `docs/09` and `docs/10`, in order.
 
+## Screenshots
+
+**Asking the agent about the (real) pipeline** — one click, tool-grounded answer:
+
+![Chat demo: asking "What's stuck in my pipeline?"](docs/screenshots/chat-demo.gif)
+
+**Home** — live stats from PostgreSQL, not static numbers:
+
+![Home page with live CRM stats](docs/screenshots/home.png)
+
+**CRM dashboard** — pipeline by stage (with share bars), latest deals, AI deal intake:
+
+![CRM dashboard with pipeline bars and deal intake](docs/screenshots/dashboard.png)
+
+**Company page** — deals with stage quick-edit + stage log, activity timeline:
+
+![Company page for Acme Manufacturing](docs/screenshots/company.png)
+
+**Chat** — sender labels, timestamps, persisted conversation:
+
+![Chat with the agent](docs/screenshots/chat.png)
+
 ## Prerequisites
 
 - **Docker** with Compose v2 (Docker Desktop on macOS/Windows, or Docker

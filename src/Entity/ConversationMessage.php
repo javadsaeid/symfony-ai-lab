@@ -100,9 +100,13 @@ class ConversationMessage
         return $this->createdAt;
     }
 
-    /** @return array{role: string, content: string} the Step 3 session shape */
+    /** @return array{role: string, content: string, createdAt: string} the chat view shape (Step 3 array + timestamp) */
     public function toArray(): array
     {
-        return ['role' => $this->role, 'content' => $this->content];
+        return [
+            'role' => $this->role,
+            'content' => $this->content,
+            'createdAt' => $this->createdAt->format('Y-m-d H:i'),
+        ];
     }
 }

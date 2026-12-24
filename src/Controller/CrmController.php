@@ -59,8 +59,14 @@ final class CrmController
         // DealRepository::openPipelineForAi().
         $openDeals = $this->deals->findLatest(10);
 
+        // Largest stage total — the pipeline bar chart scales to it.
+        $pipelineMax = [] === $pipeline
+            ? 1.0
+            : (max(array_map(static fn (array $row): float => $row['total'], $pipeline)) ?: 1.0);
+
         return new Response($this->twig->render('crm/dashboard.html.twig', [
             'pipeline' => $pipeline,
+            'pipelineMax' => $pipelineMax,
             'deals' => $openDeals,
             'companies' => $this->companies->findAll(),   // all Company entities
             'stages' => Deal::STAGES,                     // for the Step 8 draft form

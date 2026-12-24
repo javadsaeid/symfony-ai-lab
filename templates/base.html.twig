@@ -207,6 +207,23 @@
             align-self: flex-start; border-bottom-left-radius: 6px;
         }
         .message.typing { color: var(--muted); font-style: italic; }
+        .message { display: flex; flex-direction: column; gap: 2px; }
+        .msg-sender {
+            font-size: 11px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: .05em; opacity: .7;
+        }
+        .msg-text { white-space: pre-wrap; }
+        .msg-time { font-size: 11px; opacity: .55; }
+        .message.user .msg-time { align-self: flex-end; }
+        .message.typing .msg-text::after {
+            content: ""; animation: msg-ellipsis 1.2s steps(1, end) infinite;
+        }
+        @keyframes msg-ellipsis {
+            0% { content: ""; }
+            25% { content: "."; }
+            50% { content: ".."; }
+            75% { content: "..."; }
+        }
         .message.error { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
         .chat .empty { margin: auto; }
         .chat-composer {
@@ -239,6 +256,15 @@
         td a:hover { text-decoration: underline; }
         td.money, th.money { text-align: right; font-variant-numeric: tabular-nums; }
         td.money { font-weight: 600; }
+        /* Pipeline share bars (dashboard) */
+        .bar-cell { min-width: 130px; }
+        .bar-track { display: block; height: 10px; background: #eef2f7; border-radius: 999px; overflow: hidden; }
+        .bar { display: block; height: 100%; border-radius: 999px; transition: width .45s ease; }
+        .bar-lead { background: #818cf8; }
+        .bar-qualified { background: #f59e0b; }
+        .bar-proposal { background: #3b82f6; }
+        .bar-won { background: #22c55e; }
+        .bar-lost { background: #f87171; }
 
         /* ── Stage badges (= also activity-type badges on contact page) ── */
         .stage {
@@ -379,7 +405,7 @@
 
         /* ── Layout positions: grids & sticky sidebars ───────────────── */
         .dash-row { display: grid; gap: 20px; margin-bottom: 8px; align-items: start; }
-        .dash-row-top { grid-template-columns: minmax(300px, 380px) 1fr; }
+        .dash-row-top { grid-template-columns: minmax(340px, 450px) 1fr; }
         .dash-row-bottom { grid-template-columns: 1fr 1.1fr; }
         .dash-cell > h2 { margin-top: 6px; }
         .dash-cell .table-wrap { margin-bottom: 0; }
