@@ -3,50 +3,68 @@
 {% block title %}{{ company.name }} · CRM{% endblock %}
 
 {% block body %}
-    {# Buttons: back to the dashboard + one-click AI deep link #}
-    <div class="actions">
-        <a class="btn secondary" href="{{ path('app_crm') }}">← Dashboard</a>
-        <a class="btn" href="{{ path('app_chat', {q: 'Tell me everything about ' ~ company.name}) }}">Ask AI about this company</a>
-    </div>
-
-    <h1>{{ company.name }}</h1>
-    <p>
-        <strong>Industry:</strong> {{ company.industry ?? '—' }}
-        {% if company.website %}
-            · <strong>Web:</strong> <a href="{{ company.website }}">{{ company.website }}</a>
-        {% endif %}
-    </p>
+    {# ── Company header card ── #}
+    <section class="company-head">
+        <div class="company-head-main">
+            <span class="company-avatar" aria-hidden="true">{{ company.name|first|upper }}</span>
+            <div>
+                <h1>{{ company.name }}</h1>
+                <p class="company-meta">
+                    <span><strong>Industry:</strong> {{ company.industry ?? '—' }}</span>
+                    {% if company.website %}
+                        <span>· <strong>Web:</strong> <a class="company-link" href="{{ company.website }}">{{ company.website }}</a></span>
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        <div class="company-stats">
+            <span class="company-stat"><strong>{{ contacts|length }}</strong> contacts</span>
+            <span class="company-stat"><strong>{{ deals|length }}</strong> deals</span>
+            <span class="company-stat"><strong>{{ activities|length }}</strong> activities</span>
+        </div>
+        <div class="actions">
+            <a class="btn secondary" href="{{ path('app_crm') }}">← Dashboard</a>
+            <a class="btn" href="{{ path('app_chat', {q: 'Tell me everything about ' ~ company.name}) }}">Ask AI about this company</a>
+        </div>
+    </section>
 
     {# ── Contacts of this company ── #}
-    <h2>Contacts ({{ contacts|length }})</h2>
-    <ul>
+    <section class="company-section">
+        <h2>Contacts <span class="hint">({{ contacts|length }})</span></h2>
         {% for contact in contacts %}
-            <li>
-                <a href="{{ path('app_crm_contact', {id: contact.id}) }}">{{ contact.fullName }}</a>
-                — {{ contact.email }}
-                {% if contact.phone %} · {{ contact.phone }}{% endif %}
-            </li>
+            <div class="company-contact">
+                <a class="company-contact-name" href="{{ path('app_crm_contact', {id: contact.id}) }}">{{ contact.fullName }}</a>
+                <span class="company-contact-detail">{{ contact.email }}</span>
+                {% if contact.phone %}<span class="company-contact-detail">{{ contact.phone }}</span>{% endif %}
+            </div>
         {% else %}
-            <li>No contacts.</li>
+            <p class="empty-note">No contacts.</p>
         {% endfor %}
-    </ul>
+    </section>
 
-    {# ── Deals of this company ── #}
-    <h2>Deals ({{ deals|length }})</h2>
-    <ul>
+    {# ── Deals of this company (stage editor + stage log live here only) ── #}
+    <section class="company-section">
+        <h2>Deals <span class="hint">({{ deals|length }})</span></h2>
         {% for deal in deals %}
-            <li>
-                <span class="stage stage-{{ deal.stage }}">{{ deal.stage }}</span>
-                {{ deal.title }} — €{{ deal.value|number_format(0, ',', '.') }}
-                {% if deal.expectedCloseDate %} · expected {{ deal.expectedCloseDate|date('Y-m-d') }}{% endif %}
-                <form class="stage-form" method="post" action="{{ path('app_crm_deal_stage', {id: deal.id}) }}">
-                    <select name="stage" aria-label="Stage for {{ deal.title }}">
-                        {% for stage in stages %}
-                            <option value="{{ stage }}"{{ stage == deal.stage ? ' selected' }}>{{ stage }}</option>
-                        {% endfor %}
-                    </select>
-                    <button class="secondary" type="submit">Update</button>
-                </form>
+            <article class="company-deal">
+                <div class="company-deal-top">
+                    <span class="stage stage-{{ deal.stage }}">{{ deal.stage }}</span>
+                    <span class="company-deal-title">{{ deal.title }}</span>
+                    <span class="company-deal-value">€{{ deal.value|number_format(0, ',', '.') }}</span>
+                </div>
+                <div class="company-deal-sub">
+                    {% if deal.expectedCloseDate %}
+                        <span>expected {{ deal.expectedCloseDate|date('Y-m-d') }}</span>
+                    {% endif %}
+                    <form class="stage-form" method="post" action="{{ path('app_crm_deal_stage', {id: deal.id}) }}">
+                        <select name="stage" aria-label="Stage for {{ deal.title }}">
+                            {% for stage in stages %}
+                                <option value="{{ stage }}"{{ stage == deal.stage ? ' selected' }}>{{ stage }}</option>
+                            {% endfor %}
+                        </select>
+                        <button class="secondary" type="submit">Update</button>
+                    </form>
+                </div>
                 <div class="stage-log">
                     <span class="hint">Stage log:</span>
                     {% for change in stageHistory[deal.id]|default([]) %}
@@ -55,19 +73,22 @@
                         <span class="hint">no entries yet</span>
                     {% endfor %}
                 </div>
-            </li>
+            </article>
         {% else %}
-            <li>No deals.</li>
+            <p class="empty-note">No deals.</p>
         {% endfor %}
-    </ul>
+    </section>
 
     {# ── Activity timeline (same strings the AI tool receives) ── #}
-    <h2>Activity timeline</h2>
-    {% for entry in activities %}
-        <div class="activity">
-            <p><strong>{{ entry }}</strong></p>
-        </div>
-    {% else %}
-        <p>No activities.</p>
-    {% endfor %}
+    <section class="company-section">
+        <h2>Activity timeline</h2>
+        {% for entry in activities %}
+            {% set lines = entry|split("\n") %}
+            <div class="activity company-activity">
+                <p><strong>{{ lines|first }}</strong>{% if lines|length > 1 %}<br>{{ lines|slice(1)|join("\n") }}{% endif %}</p>
+            </div>
+        {% else %}
+            <p class="empty-note">No activities.</p>
+        {% endfor %}
+    </section>
 {% endblock %}
