@@ -3,6 +3,8 @@
 {% block title %}Chat · Symfony AI Lab{% endblock %}
 
 {% block body %}
+    <div class="chat-layout">
+    <aside class="chat-side">
     <div class="page-head">
         <h1>Chat with the agent</h1>
         <button id="chat-clear" type="button" class="secondary"
@@ -20,7 +22,8 @@
             <button type="button" class="chip" data-question="{{ question }}">{{ question }}</button>
         {% endfor %}
     </div>
-
+    </aside>
+    <div class="chat-main">
     <div id="chat" class="chat">
         {% for turn in history %}
             <div class="message {{ turn.role }}">{{ turn.content }}</div>
@@ -40,6 +43,8 @@
                required>
         <button id="chat-send" type="submit">Send</button>
     </form>
+    </div>
+    </div>
 {% endblock %}
 
 {% block javascripts %}

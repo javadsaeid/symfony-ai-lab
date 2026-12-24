@@ -9,7 +9,9 @@
     </div>
     <p class="hint">Every number below is a live PostgreSQL query — the AI reads the same tables.</p>
 
+    <div class="dash-row dash-row-top">
     {# ── Pipeline: one row per stage, values come from aggregate SQL ── #}
+    <section class="dash-cell">
     <h2>Sales pipeline</h2>
     <div class="table-wrap">
     <table>
@@ -31,7 +33,9 @@
     </table>
     </div>
 
+    </section>
     {# ── Recent deals ── #}
+    <section class="dash-cell">
     <h2>Latest deals</h2>
     <div class="table-wrap">
     <table>
@@ -52,7 +56,11 @@
         </tbody>
     </table>
     </div>
+    </section>
+    </div>
 
+    <div class="dash-row dash-row-bottom">
+    <section class="dash-cell">
     {# ── Step 8: AI drafts a deal from a note, the rep confirms ── #}
     <h2 id="deal-intake">Add a deal from a note <small class="hint">(AI drafts · you confirm)</small></h2>
     {# novalidate: the draft fields are hidden (display:none) until the AI
@@ -105,7 +113,9 @@
         </div>
     </form>
 
+    </section>
     {# ── Companies ── #}
+    <section class="dash-cell">
     <h2>Companies</h2>
     <div class="table-wrap">
     <table>
@@ -126,6 +136,8 @@
             {% endfor %}
         </tbody>
     </table>
+    </div>
+    </section>
     </div>
 {% endblock %}
 

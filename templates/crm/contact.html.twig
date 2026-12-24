@@ -3,6 +3,7 @@
 {% block title %}{{ contact.fullName }} · CRM{% endblock %}
 
 {% block body %}
+    <div class="contact-layout">
     <section class="contact-head">
         <div class="contact-head-main">
             <span class="contact-avatar" aria-hidden="true">{{ contact.fullName|first|upper }}</span>
@@ -21,7 +22,6 @@
             <a class="btn" href="{{ path('app_chat', {q: 'What happened lately with ' ~ contact.fullName ~ ' at ' ~ contact.company.name ~ '?'}) }}">Ask AI about this contact</a>
         </div>
     </section>
-
     <section class="panel">
         <h2>Timeline</h2>
         {% for activity in activities %}
@@ -38,4 +38,5 @@
             <p class="empty-note">No activities logged.</p>
         {% endfor %}
     </section>
+    </div>
 {% endblock %}

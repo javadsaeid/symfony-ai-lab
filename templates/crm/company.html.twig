@@ -3,6 +3,8 @@
 {% block title %}{{ company.name }} · CRM{% endblock %}
 
 {% block body %}
+    <div class="company-layout">
+    <div class="company-side">
     {# ── Company header card ── #}
     <section class="company-head">
         <div class="company-head-main">
@@ -41,7 +43,8 @@
             <p class="empty-note">No contacts.</p>
         {% endfor %}
     </section>
-
+    </div>
+    <div class="company-main">
     {# ── Deals of this company (stage editor + stage log live here only) ── #}
     <section class="company-section">
         <h2>Deals <span class="hint">({{ deals|length }})</span></h2>
@@ -91,4 +94,6 @@
             <p class="empty-note">No activities.</p>
         {% endfor %}
     </section>
+    </div>
+    </div>
 {% endblock %}

@@ -4,27 +4,30 @@
 
 {% block body %}
     <section class="hero">
-        <span class="badge">Symfony 7.4 · Symfony AI v0.15 · local Ollama · PostgreSQL 16</span>
-        <h1>AI-driven CRM demo</h1>
-        <p class="lead">
-            A small sales CRM where a local LLM reads the <em>real</em> database through
-            tools, drafts new deals as validated typed objects, and a human confirms
-            every write. No fake data, no cloud API — the model runs on this machine.
-        </p>
-        <div class="actions">
-            <a class="btn" href="{{ path('app_crm') }}">Open CRM dashboard</a>
-            <a class="btn secondary" href="{{ path('app_chat') }}">Ask the AI assistant</a>
+        <div class="hero-grid">
+            <div>
+                <span class="badge">Symfony 7.4 · Symfony AI v0.15 · local Ollama · PostgreSQL 16</span>
+                <h1>AI-driven CRM demo</h1>
+                <p class="lead">
+                    A small sales CRM where a local LLM reads the <em>real</em> database through
+                    tools, drafts new deals as validated typed objects, and a human confirms
+                    every write. No fake data, no cloud API — the model runs on this machine.
+                </p>
+                <div class="actions">
+                    <a class="btn" href="{{ path('app_crm') }}">Open CRM dashboard</a>
+                    <a class="btn secondary" href="{{ path('app_chat') }}">Ask the AI assistant</a>
+                </div>
+            </div>
+            {# Live counts from PostgreSQL — the landing page is not static #}
+            <div class="stats hero-stats">
+                <div class="stat"><strong>{{ stats.companies }}</strong><span>Companies</span></div>
+                <div class="stat"><strong>{{ stats.contacts }}</strong><span>Contacts</span></div>
+                <div class="stat"><strong>{{ stats.deals }}</strong><span>Deals</span></div>
+                <div class="stat"><strong>{{ stats.activities }}</strong><span>Activities</span></div>
+                <div class="stat"><strong>€{{ stats.openPipelineTotal|number_format(0, ',', '.') }}</strong><span>Open pipeline</span></div>
+            </div>
         </div>
     </section>
-
-    {# Live counts from PostgreSQL — the landing page is not static #}
-    <div class="stats">
-        <div class="stat"><strong>{{ stats.companies }}</strong><span>Companies</span></div>
-        <div class="stat"><strong>{{ stats.contacts }}</strong><span>Contacts</span></div>
-        <div class="stat"><strong>{{ stats.deals }}</strong><span>Deals</span></div>
-        <div class="stat"><strong>{{ stats.activities }}</strong><span>Activities</span></div>
-        <div class="stat"><strong>€{{ stats.openPipelineTotal|number_format(0, ',', '.') }}</strong><span>Open pipeline</span></div>
-    </div>
 
     <h2>Three things to try in the demo</h2>
     <div class="cards">
@@ -51,26 +54,31 @@
         </div>
     </div>
 
-    <h2>One-click demo questions</h2>
-    <p class="hint">Each chip opens the chat and asks the question immediately:</p>
-    <div class="chips">
-        {% for question in questions %}
-            <a class="chip" href="{{ path('app_chat', {q: question}) }}">{{ question }}</a>
-        {% endfor %}
-    </div>
-
-    <h2>How it works</h2>
-    <pre class="arch">
+    <div class="home-grid">
+        <div>
+            <h2>One-click demo questions</h2>
+            <p class="hint">Each chip opens the chat and asks the question immediately:</p>
+            <div class="chips">
+                {% for question in questions %}
+                    <a class="chip" href="{{ path('app_chat', {q: question}) }}">{{ question }}</a>
+                {% endfor %}
+            </div>
+        </div>
+        <div>
+            <h2>How it works</h2>
+            <pre class="arch">
 Browser ──► Symfony controller ──► Symfony AI agent
                                      ├─ tools → Doctrine repositories → PostgreSQL
                                      └─ Ollama (local qwen2.5:3b, CPU)
 
 Deal intake: note ──► DealDraft (JSON Schema + Validator)
                      ──► human review/edit ──► INSERT deal</pre>
-    <p class="hint">
-        Every step is documented in <code>docs/01</code> … <code>docs/10</code>
-        (plus <code>docs/08</code> demo polish and <code>docs/build-along.md</code>).
-        Demo data comes from <code>crm:seed</code>; all data lives in the
-        PostgreSQL <code>db</code> container.
-    </p>
+            <p class="hint">
+                Every step is documented in <code>docs/01</code> … <code>docs/10</code>
+                (plus <code>docs/08</code> demo polish and <code>docs/build-along.md</code>).
+                Demo data comes from <code>crm:seed</code>; all data lives in the
+                PostgreSQL <code>db</code> container.
+            </p>
+        </div>
+    </div>
 {% endblock %}
