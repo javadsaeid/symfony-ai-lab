@@ -48,11 +48,11 @@ questions. Once a conversation exists, the chips hide.
 
 ## 5. New chat (the Step 3 exercise, finished version)
 
-`POST /chat/clear` removes `chat_history` from the session and returns
-`{"ok": true}`. Note two differences from the original exercise sketch in
-[03](03-web-chat-ajax.md): it returns JSON (not a redirect), and the button
-uses `fetch()` to clear the bubbles in place and hide itself — **no page
-reload**. The server-side contract is identical: forget the session key.
+`POST /chat/clear` returns `{"ok": true}` and the button uses `fetch()`
+to clear the bubbles in place and hide itself — **no page reload**.
+(Since Step 9 the server side changed meaning: it forgets the session's
+conversation *pointer*; the archived conversation stays in the database.
+See [09 §3](09-memory.md).)
 
 ## 6. What to verify (invariants, not exact text)
 
@@ -67,5 +67,5 @@ Model wording varies between runs and machines; check behaviour instead:
 
 ---
 
-**Next lesson →** Step 9: **memory** — persist conversations in Doctrine
-instead of the session (planned; see the roadmap in the README).
+**Next lesson →** [09-memory.md](09-memory.md): **memory** — persist
+conversations in Doctrine instead of the session.

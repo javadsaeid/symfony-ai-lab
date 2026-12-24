@@ -28,6 +28,7 @@ ai:
                 - 'App\Agent\Tool\PipelineTool'          # pipeline_summary
                 - 'App\Agent\Tool\CompanySearchTool'     # find_companies
                 - 'App\Agent\Tool\CompanyProfileTool'    # company_profile
+                - 'App\Agent\Tool\SearchNotesTool'       # search_crm_notes (Step 10, pgvector)
 
         # STEP 8 — a second, TOOL-FREE agent whose only job is turning a
         # sales note into a typed DealDraft (structured output).

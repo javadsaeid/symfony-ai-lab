@@ -31,12 +31,14 @@ services:
     volumes:
       - ollama-data:/root/.ollama
 
-  # PostgreSQL for the CRM (added in Step 5 — see docs/05).
-  # Local-demo credentials only — override them for anything real.
-  # Alternative: point DATABASE_URL in .env.local at an existing
-  # Postgres instead and delete this service (see docs/05, section 2).
+  # PostgreSQL 16 + the pgvector extension (Step 10 semantic search).
+  # The pgvector image is needed because plain postgres:*-alpine does
+  # not ship the extension. Local-demo credentials only — override
+  # them for anything real. Alternative: point DATABASE_URL in
+  # .env.local at an existing Postgres (with pgvector installed) and
+  # delete this service (see docs/05, section 2, and docs/10).
   db:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     ports:
       - "15432:5432"
     environment:

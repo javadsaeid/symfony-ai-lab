@@ -21,6 +21,7 @@ the final code step by step — read them alongside the files they discuss
 > lives inside `docs/05` together with Step 5, `docs/06` is Step 7, and
 > `docs/07` is Step 8. A short "demo polish" lesson (`docs/08`) covers the
 > home page, suggestion chips, deep links and the New-chat button.
+> Steps 9–10 are `docs/09` and `docs/10`, in order.
 
 ## Prerequisites
 
@@ -51,7 +52,12 @@ docker compose exec ollama ollama pull qwen2.5:3b
 docker compose exec app php bin/console doctrine:migrations:migrate --no-interaction
 docker compose exec app php bin/console crm:seed
 
-# 5. Open the app (macOS: `open …`; on Linux/Windows just browse to it)
+# 5. Enable semantic note search (Step 10): pull the embedding model
+#    once (~0.3 GB) and embed the seeded activities into pgvector
+docker compose exec ollama ollama pull nomic-embed-text
+docker compose exec app php bin/console crm:embed-activities
+
+# 6. Open the app (macOS: `open …`; on Linux/Windows just browse to it)
 open http://localhost:8000
 ```
 
@@ -80,8 +86,9 @@ docker compose exec app php bin/phpunit
 
 1. **Home** — live PostgreSQL stats, the three demo flows, and one-click
    demo questions (each opens the chat and asks immediately).
-2. **Chat** (`/chat`) — suggestion chips, "New chat" clears the session
-   history, and `/chat?q=...` deep links pre-fill + auto-ask a question.
+2. **Chat** (`/chat`) — suggestion chips, "New chat" starts a fresh
+   conversation (the old one is kept in the database, Step 9), and
+   `/chat?q=...` deep links pre-fill + auto-ask a question.
 3. **CRM** (`/crm`) — pipeline + latest deals, companies with an **Ask AI**
    button per row, and **"Add a deal from a note"**: *Use example note* →
    **Draft with AI** → edit fields → **Confirm & save deal** (updates the
@@ -129,8 +136,8 @@ catalog in `config/services.yaml`:
 | 7 | AI meets CRM: tools that query the real tables | [docs/06](docs/06-ai-meets-crm.md) | ✅ |
 | 8 | Structured output: free text → typed `DealDraft` → confirm → real `deal` row | [docs/07](docs/07-structured-output.md) | ✅ |
 | 8.5 | Demo polish: home stats, suggestion chips, deep links, New chat | [docs/08](docs/08-demo-polish.md) | ✅ |
-| 9 | Memory: conversation history persisted in Doctrine | ⬜ | ⬜ |
-| 10 | RAG: search CRM notes semantically (pgvector) | ⬜ | ⬜ |
+| 9 | Memory: conversation history persisted in Doctrine | [docs/09](docs/09-memory.md) | ✅ |
+| 10 | RAG: search CRM notes semantically (pgvector) | [docs/10](docs/10-rag-pgvector.md) | ✅ |
 
 ## The real project: a CRM
 
@@ -140,8 +147,8 @@ company 1 ──── * contact 1 ──── * activity
    └──── * deal * ──┘
 ```
 
-- **Database:** a PostgreSQL 16 service (`db`) in `docker-compose.yml`,
-  reachable from your host on port **15432**. Credentials are local-demo
+- **Database:** a PostgreSQL 16 + pgvector service (`db`) in
+  `docker-compose.yml`, reachable from your host on port **15432**. Credentials are local-demo
   defaults in `docker-compose.yml` / `.env.local.example` — change them for
   anything real. (The original setup reused an existing shared container
   instead; that path is documented as an alternative in

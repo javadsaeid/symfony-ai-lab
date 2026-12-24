@@ -67,8 +67,10 @@ class TestToolsCommand extends Command
             // arguments exactly as the model would emit them
             new ToolCall(id: 'test-2', name: 'find_companies', arguments: ['query' => 'acme']),
             new ToolCall(id: 'test-3', name: 'company_profile', arguments: ['company' => 'acme']),
+            // Step 10: semantic search (helpful instruction until crm:embed-activities ran)
+            new ToolCall(id: 'test-4', name: 'search_crm_notes', arguments: ['query' => 'discount and CFO decision', 'limit' => 2]),
             // an error path: unknown tool name → fault-tolerant message
-            new ToolCall(id: 'test-4', name: 'does_not_exist', arguments: []),
+            new ToolCall(id: 'test-5', name: 'does_not_exist', arguments: []),
         ];
 
         foreach ($demoCalls as $toolCall) {

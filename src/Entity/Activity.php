@@ -40,6 +40,17 @@ class Activity
     private \DateTimeImmutable $happenedAt;
 
     /**
+     * Step 10: embedding of (subject + contact/company + body), or
+     * null until `crm:embed-activities` has run. Mapped via the
+     * custom `vector` DBAL type (App\Doctrine\Type\VectorType);
+     * nearest-neighbour SQL still lives in ActivityRepository.
+     *
+     * @var list<float>|null
+     */
+    #[ORM\Column(type: 'vector', nullable: true)]
+    private ?array $embedding = null;
+
+    /**
      * Owning side: activity.contact_id foreign key.
      * The activity belongs to ONE contact.
      */
@@ -129,6 +140,24 @@ class Activity
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    /**
+     * @return list<float>|null
+     */
+    public function getEmbedding(): ?array
+    {
+        return $this->embedding;
+    }
+
+    /**
+     * @param list<float>|null $embedding
+     */
+    public function setEmbedding(?array $embedding): self
+    {
+        $this->embedding = $embedding;
+
+        return $this;
     }
 
     public function __toString(): string

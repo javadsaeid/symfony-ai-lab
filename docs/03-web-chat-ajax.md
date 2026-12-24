@@ -76,8 +76,10 @@ return new JsonResponse(['role' => 'assistant', 'content' => $answer]);
 > "Memory" is entirely your job: we rebuild the whole conversation from
 > the session on *every* request.
 
-This is also why chat history eventually needs trimming (token limits) —
-Step 9 covers persistence properly.
+This is also why chat history eventually needs trimming (token limits).
+**Step 9 ([09-memory.md](09-memory.md)) replaces this session storage
+with Doctrine tables** and reloads only the recent 20 turns — the
+stateless-agent lesson above is unchanged, only the storage moved.
 
 ---
 

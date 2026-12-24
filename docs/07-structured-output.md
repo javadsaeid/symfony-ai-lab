@@ -553,6 +553,7 @@ docker compose exec db psql -U crm -d crm -c \
 
 ---
 
-**Next lesson →** Step 9: **memory** — our chat history currently grows
-forever in the PHP session. Persist conversations in Doctrine (`Conversation`
-/ `Message` entities) and load only the recent turns into the prompt.
+**Next lesson →** [09-memory.md](09-memory.md): **memory** — our chat
+history currently grows forever in the PHP session. Persist conversations
+in Doctrine (`Conversation` / `ConversationMessage` entities) and load
+only the recent turns into the prompt.
