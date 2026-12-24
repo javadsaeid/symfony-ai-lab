@@ -25,6 +25,10 @@ the final code step by step — read them alongside the files they discuss
 
 ## Screenshots
 
+**Deal intake in action** — note → AI draft → edit → confirm → row + bars update live:
+
+![Deal intake demo: drafting and confirming a deal from a note](docs/screenshots/intake-demo.gif)
+
 **Asking the agent about the (real) pipeline** — one click, tool-grounded answer:
 
 ![Chat demo: asking "What's stuck in my pipeline?"](docs/screenshots/chat-demo.gif)
@@ -36,10 +40,6 @@ the final code step by step — read them alongside the files they discuss
 **CRM dashboard** — pipeline by stage (with share bars), latest deals, AI deal intake:
 
 ![CRM dashboard with pipeline bars and deal intake](docs/screenshots/dashboard.png)
-
-**Deal intake in action** — note → AI draft → edit → confirm → row + bars update live:
-
-![Deal intake demo: drafting and confirming a deal from a note](docs/screenshots/intake-demo.gif)
 
 **Company page** — deals with stage quick-edit + stage log, activity timeline:
 
