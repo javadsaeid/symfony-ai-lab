@@ -5,8 +5,6 @@ A simple, step-by-step project to **learn AI engineering** using
 
 Everything runs in Docker (the few host-side exceptions are called out below).
 
-**Languages:** English (this file) · [فارسی — نسخهٔ فارسی](README.fa.md) · [0.md — business overview](0.md) · [نسخهٔ فارسیِ 0.md](0.fa.md)
-
 > **Start here:** [0.md](0.md) explains the business logic and domain in
 > plain language. The numbered `docs/` files are the technical lessons.
 
