@@ -113,6 +113,13 @@ volumes:
   ollama-data:                # named volume → ~2.5 GB image + models
 ```
 
+> **Two updates since this step (the cloned repo already includes both):**
+> Step 5 adds a third service, `db` (PostgreSQL 16 — see
+> [05](05-crm-database.md) §2), and the `app` service mounts a named
+> `vendor` volume (`vendor:/app/vendor`) so the bind mount `.:/app` doesn't
+> hide the dependencies the Dockerfile installs. Without that volume a
+> fresh clone would crash on the missing `vendor/autoload.php`.
+
 ### Two networking facts that trip up everyone
 
 | Fact | Why it matters |
@@ -174,9 +181,16 @@ ai:
 | Provider | Type | How it's reached | Status |
 |---|---|---|---|
 | Ollama | local, in Docker | `http://ollama:11434` | ✅ current default |
-| Sandbase | OpenAI-compatible gateway | `https://api.sandbase.ai` | commented out |
-| LM Studio | local app on your host | `http://host.docker.internal:1234` | ready, needs app running |
-| OpenAI | cloud | `https://api.openai.com` | ready, needs key |
+| Sandbase | OpenAI-compatible gateway | `https://api.sandbase.ai` | commented out (uncomment steps: README, Providers) |
+| LM Studio | local app on your host | `http://host.docker.internal:1234` | platform ready; point an agent at it (README, Providers) |
+| OpenAI | cloud | `https://api.openai.com` | platform ready; needs key + an agent pointing at it (README, Providers) |
+
+> "Ready" means the *platform* (connection) is configured. An agent still
+> needs `platform:` + `model:` changed in `ai.yaml` to actually use
+> LM Studio/OpenAI/Sandbase — the exact edits are listed in the README's
+> Providers section. On Linux, `host.docker.internal` also needs the
+> `extra_hosts: host-gateway` entry already present in
+> `docker-compose.yml`.
 
 ---
 
@@ -205,6 +219,12 @@ curl -s http://localhost:8000            # homepage renders
 docker compose exec app php bin/console list ai   # ai: commands present
 docker compose ps                         # app + ollama running
 ```
+
+> At this step the homepage was a trivial page. In the **finished** code
+> `/` queries PostgreSQL (Step 8.5), so on a fresh clone run the
+> [README quickstart](../README.md#run-ordered-quickstart) (migrate + seed)
+> before judging this checklist — otherwise you get a 500 from the missing
+> database, not from Docker.
 
 ---
 

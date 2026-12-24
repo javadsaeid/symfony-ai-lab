@@ -118,7 +118,8 @@ docker compose exec app php bin/console ai:tools:test     # normal
 docker compose exec app php bin/console ai:tools:test -v   # strict: real exceptions
 ```
 
-Output (abbreviated):
+Output (abbreviated; dates are from the author's seed day — yours are
+ seed-relative, see [05 §6](05-crm-database.md)):
 
 ```
 Tools registered on the default agent
@@ -160,9 +161,13 @@ Two toolbox services exist:
 | `ai.fault_tolerant_toolbox.default` | catches tool exceptions → returns error **string** (what the agent uses in production) |
 | `ai.fault_tolerant_toolbox.default.inner` | rethrows → you see the **real exception** (debug mode) |
 
-Because these ids are generated, `config/services.yaml` adds class aliases
-so the command can autowire them — with a comment warning that a second
-agent would need explicit ids.
+Because these ids are generated, `TestToolsCommand` pins them explicitly
+with `#[Autowire(service: 'ai.fault_tolerant_toolbox.default')]` (and
+`...default.inner` for strict mode) — the same explicit-id pattern Step 8
+needs for its second agent. `config/services.yaml` *also* defines
+by-class aliases for the two toolbox types as a convenience, but the
+command does not rely on them; don't remove the attributes expecting the
+aliases to take over for a second agent.
 
 ---
 
@@ -209,9 +214,16 @@ echo "What's stuck in my pipeline?" | docker compose exec -T app php bin/console
 **Verified with `qwen2.5:3b` (local Ollama):** the agent called
 `pipeline_summary` on its own and answered with the real numbers —
 *"Factory automation rollout — Proposal — €48,000 — Acme Manufacturing
-(close 2026-01-15)"* — matching `SELECT * FROM deal` row for row.
+(close …)"* — matching `SELECT * FROM deal` row for row. (The close date
+is your seed date +30 days now; wording and € grouping vary by run.)
 A second question (*"Tell me everything about Acme Manufacturing"*)
 exercised `find_companies` → `company_profile` with the same exact result.
+
+> Verify invariants, not literal prose: a small local model may phrase,
+> group, or occasionally round numbers differently, and may need a retry
+> to pick the right tool. `ai:tools:test` (§4) is the deterministic
+> check — if it matches the database, your tools are correct even when
+> one model answer is clumsy.
 
 > Note: `ai:agent:call` drops into an interactive prompt after the first
 > answer; with piped stdin it prints `Aborted` — that's just EOF, not a
@@ -221,10 +233,25 @@ exercised `find_companies` → `company_profile` with the same exact result.
 
 ## 7. Exercises
 
-1. Add a `log_activity` tool that **writes** to the database (first tool
-   with side effects — think about confirmation!).
+1. **Design first, ship carefully:** sketch a `log_activity` tool that
+   *writes* to the database — the first tool with side effects. This
+   deliberately breaks Step 7's read-only rule ([0.md](../0.md) §7), so
+   don't wire it into the default agent until it has a confirmation
+   design: e.g. a first call with `confirmed: false` (the default) only
+   returns a preview/summary, and a second, explicit call with
+   `confirmed: true` performs the insert after re-validating the input.
+   *Done when:* you can show a preview call that writes nothing and a
+   confirmed call that writes exactly once — then remove the tool from
+   the agent again. (Step 8 shows the production pattern: extraction
+   agent + human-confirmed write path, no write tools at all.)
 2. Add `find_contacts(query)` reusing `ContactRepository::search()`.
-3. Make `company_profile` accept an optional `limit` for activities.
+   *Done when:* `ai:tools:test`-style direct execution for `"maria"`
+   returns Maria Schmidt with her company, and an unknown query returns
+   a helpful "no contacts" message.
+3. Make `company_profile` accept an optional `limit` for activities
+   (default 10, clamp to a sane maximum such as 50).
+   *Done when:* `limit: 2` returns at most 2 activity lines and a missing
+   limit behaves exactly as today.
 
 ---
 

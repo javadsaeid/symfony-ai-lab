@@ -35,12 +35,21 @@ ai:
 
 ## 2. The first command: raw platform call
 
+Prerequisite: the local model must exist, otherwise every AI call in this
+lesson fails with a "model not found" style error:
+
 ```bash
-docker compose exec app php bin/console ai:platform:invoke \
-    generic.sandbase "deepseek/deepseek-v4.1-flash:free" "Say hello in five words."
+docker compose up -d --build
+docker compose exec ollama ollama pull qwen2.5:3b   # once, ~1.7 GB
 ```
 
-Result:
+```bash
+docker compose exec app php bin/console ai:platform:invoke \
+    ollama "qwen2.5:3b" "Say hello in five words."
+```
+
+Result (exact wording varies run to run — check that you get a short
+greeting, not those exact words):
 
 ```
 Response: Hello there, my dear friend
@@ -51,8 +60,14 @@ prompt, no tools, no memory — just your text. This command is the perfect
 debugging tool: if `ai:platform:invoke` works but the agent doesn't, the
 problem is in the agent config, not the connection.
 
-> Note: we ran this in Step 2 while Sandbase was the default. The project
-> has since switched to Ollama (see the commented block in `ai.yaml`).
+> **Optional — the Sandbase variant originally used here.** The project
+> started on the Sandbase gateway, then switched to Ollama (the default
+> now). On the current code `generic.sandbase` does not exist until you:
+> (1) uncomment the platform block in `config/packages/ai.yaml`,
+> (2) uncomment the model catalog in `config/services.yaml`, and
+> (3) set `SANDBASE_API_KEY=…` in `.env.local`. Only then does
+> `ai:platform:invoke generic.sandbase "deepseek/deepseek-v4.1-flash:free" "…"`
+> work. §5 explains why step (2) exists.
 
 ---
 
@@ -156,8 +171,13 @@ Writing `https://api.sandbase.ai/v1` produces `.../v1/v1/chat/completions` → 4
 
 1. Add a second agent `translator` in `ai.yaml` with a Persian→English
    prompt, then call it: `ai:agent:call translator`.
+   *Done when:* a Persian sentence comes back as English only (no
+   commentary) — if it chats back, the prompt needs "translation only".
 2. Break the model name on purpose and read the error — then fix it.
+   *Done when:* you can explain, from the error text, whether the failure
+   was platform-side (connection/model) or agent-side (config).
 3. Run `ai:platform:invoke ollama qwen2.5:3b "hi"` (once Ollama has a model).
+   *Done when:* you get any short reply — exact wording is not asserted.
 
 ---
 

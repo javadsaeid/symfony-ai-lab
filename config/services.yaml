@@ -23,9 +23,11 @@ services:
     # please note that last definitions always *replace* previous ones
 
     # STEP 7: the agent's toolbox is only available under a generated id
-    # (ai.fault_tolerant_toolbox.<agent>). This alias lets our test command
-    # autowire it by class. If you add more agents later, inject the
-    # generated id explicitly instead of relying on this alias.
+    # (ai.fault_tolerant_toolbox.<agent>). TestToolsCommand pins those ids
+    # explicitly with #[Autowire(service: ...)] — the aliases below are a
+    # convenience for by-class autowiring elsewhere, not what the command
+    # relies on. If you add more agents later, inject the generated id
+    # explicitly instead of relying on this alias.
     Symfony\AI\Agent\Toolbox\FaultTolerantToolbox: '@ai.fault_tolerant_toolbox.default'
     # ...and the raw interface (strict mode in ai:tools:test)
     Symfony\AI\Agent\Toolbox\ToolboxInterface: '@ai.fault_tolerant_toolbox.default.inner'

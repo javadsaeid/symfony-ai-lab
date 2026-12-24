@@ -5,12 +5,21 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - .:/app
+      - .:/app                # mount source code -> live reload, no rebuild
+      - vendor:/app/vendor    # vendor/ from the image, not hidden by the bind mount above.
+                              # Refresh after composer.lock changes:
+                              #   docker compose exec app composer install
     environment:
       # From inside a container "localhost" is the container itself,
       # so the host machine is reached via host.docker.internal.
+      # On Linux, extra_hosts below makes that name resolve.
       LMSTUDIO_HOST_URL: http://host.docker.internal:1234
       OLLAMA_HOST_URL: http://ollama:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
     command: php -S 0.0.0.0:8000 -t public public/router.php
 
   # Local LLM server — models are pulled with:
@@ -22,9 +31,27 @@ services:
     volumes:
       - ollama-data:/root/.ollama
 
-  # NOTE: no Postgres service in this file on purpose — we reuse the
-  # existing cleaningservice-db-1 container (postgres:16, host port 15432).
-  # DATABASE_URL in .env.local points at it via host.docker.internal.
+  # PostgreSQL for the CRM (added in Step 5 — see docs/05).
+  # Local-demo credentials only — override them for anything real.
+  # Alternative: point DATABASE_URL in .env.local at an existing
+  # Postgres instead and delete this service (see docs/05, section 2).
+  db:
+    image: postgres:16-alpine
+    ports:
+      - "15432:5432"
+    environment:
+      POSTGRES_DB: crm
+      POSTGRES_USER: crm
+      POSTGRES_PASSWORD: crm_dev
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm -d crm"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
 volumes:
   ollama-data:
+  vendor:
+  db-data:

@@ -60,15 +60,18 @@ class SeedCommand extends Command
         $sara = (new Contact())->setFirstName('Sara')->setLastName('Nilsson')->setEmail('sara@umbrella.example')->setCompany($umbrella);
 
         // ---------- 3. Deals (money + pipeline stage) ----------
+        // Dates are relative to "today" so the demo never goes stale:
+        // open deals close in the future, won/lost deals closed recently.
+        $today = new \DateTimeImmutable('today');
         $deals = [
             (new Deal())->setTitle('Factory automation rollout')->setValue('48000.00')->setStage('proposal')
-                ->setExpectedCloseDate(new \DateTimeImmutable('2026-01-15'))->setCompany($acme)->setContact($maria),
+                ->setExpectedCloseDate($today->modify('+30 days'))->setCompany($acme)->setContact($maria),
             (new Deal())->setTitle('Spare parts subscription')->setValue('7500.00')->setStage('qualified')
-                ->setExpectedCloseDate(new \DateTimeImmutable('2026-02-01'))->setCompany($acme)->setContact($tom),
+                ->setExpectedCloseDate($today->modify('+45 days'))->setCompany($acme)->setContact($tom),
             (new Deal())->setTitle('Fleet tracking pilot')->setValue('22000.00')->setStage('lead')
                 ->setCompany($globex)->setContact($lena),
             (new Deal())->setTitle('CRM license renewal')->setValue('15600.00')->setStage('won')
-                ->setExpectedCloseDate(new \DateTimeImmutable('2026-11-30'))->setCompany($initech)->setContact($ken),
+                ->setExpectedCloseDate($today->modify('-30 days'))->setCompany($initech)->setContact($ken),
             (new Deal())->setTitle('Warehouse displays')->setValue('4300.00')->setStage('lost')
                 ->setCompany($umbrella)->setContact($sara),
         ];
@@ -77,22 +80,22 @@ class SeedCommand extends Command
         $activities = [
             (new Activity())->setType('call')->setSubject('Pricing discussion')
                 ->setBody('Maria confirmed the budget for Q1. Wants a 10% discount for a 24-month contract. Decision meeting with their CFO next week.')
-                ->setHappenedAt(new \DateTimeImmutable('2026-12-10 10:30'))->setContact($maria),
+                ->setHappenedAt($today->modify('-14 days')->setTime(10, 30))->setContact($maria),
             (new Activity())->setType('email')->setSubject('Sent proposal v2')
                 ->setBody('Resent the proposal with the reduced maintenance tier attached. She asked for an ROI calculation for the automation line.')
-                ->setHappenedAt(new \DateTimeImmutable('2026-12-14 16:05'))->setContact($maria),
+                ->setHappenedAt($today->modify('-10 days')->setTime(16, 5))->setContact($maria),
             (new Activity())->setType('meeting')->setSubject('On-site visit')
                 ->setBody('Tour of the assembly hall. Tom is worried about downtime during installation — needs a phased rollout plan.')
-                ->setHappenedAt(new \DateTimeImmutable('2026-12-08 09:00'))->setContact($tom),
+                ->setHappenedAt($today->modify('-16 days')->setTime(9, 0))->setContact($tom),
             (new Activity())->setType('call')->setSubject('Discovery call')
                 ->setBody('Lena manages 40 vehicles. Main pain: no real-time location, fuel fraud. Competitor quote mentioned — must differentiate on reports.')
-                ->setHappenedAt(new \DateTimeImmutable('2026-12-12 14:00'))->setContact($lena),
+                ->setHappenedAt($today->modify('-12 days')->setTime(14, 0))->setContact($lena),
             (new Activity())->setType('note')->setSubject('Renewal already signed')
                 ->setBody('Ken signed the renewal for another year. Upsell opportunity: analytics add-on in Q2.')
-                ->setHappenedAt(new \DateTimeImmutable('2026-11-28 11:20'))->setContact($ken),
+                ->setHappenedAt($today->modify('-26 days')->setTime(11, 20))->setContact($ken),
             (new Activity())->setType('email')->setSubject('Lost to incumbent')
                 ->setBody('Sara chose to stay with their current supplier on price. Revisit in 6 months when the contract ends.')
-                ->setHappenedAt(new \DateTimeImmutable('2026-11-20 08:45'))->setContact($sara),
+                ->setHappenedAt($today->modify('-34 days')->setTime(8, 45))->setContact($sara),
         ];
 
         // One flush() → Doctrine diffs the state and issues the INSERTs.

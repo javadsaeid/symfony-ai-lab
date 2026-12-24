@@ -43,7 +43,7 @@ ai:
                 - company: customer name as mentioned (prefer an exact known CRM company name)
                 - value: EUR amount as a plain number; 0 if no amount is mentioned
                 - stage: lead unless the note clearly says it is further along
-                - closeDate: YYYY-MM-DD if a date/period is mentioned, "" otherwise
+                - closeDate: YYYY-MM-DD if a date/period is mentioned (relative to "Today" above; for a vague month/period like "March" or "end of next month", use the last day of its nearest future occurrence), "" only when no date/period is mentioned at all
                 Never invent a price or a date that the note does not support.
 
     # see https://symfony.com/doc/current/ai/components/store.html

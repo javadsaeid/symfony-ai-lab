@@ -166,6 +166,10 @@ Here's what I found:
 Both answers required tools: the real clock (impossible from training
 data) and order data that only exists in our PHP code. ✅
 
+> Exact wording/date formatting varies by model and machine — verify the
+> *invariants* (time is roughly now in Tehran, order 1002 shows
+> processing + the two items), not the literal text above.
+
 ---
 
 ## 6. Anatomy of one agent turn (with tools)
@@ -193,9 +197,19 @@ pure text.
 ## 7. Exercises
 
 1. Add a `weather` tool that returns a fake forecast for a city.
-2. Give a tool a `#[Schema]`-annotated DTO parameter for complex input.
+   *Done when:* "What's the weather in Berlin?" triggers the tool and the
+   answer contains your fake forecast (not a made-up real one).
+2. Give a tool **two parameters, one optional with a default**
+   (e.g. `forecast(city: string, days: int = 3)`), with a description that
+   names explicit trigger phrases, like §2 teaches.
+   *Done when:* asking with and without a day count both work.
+   (Rich DTO parameters with `#[Schema]` arrive in Step 8 — structured
+   output is a different mechanism from tool arguments, so it isn't
+   needed here yet.)
 3. Delete a tool from `ai.yaml` and observe the model trying to answer
    from memory instead (it will guess the time — a nice hallucination demo).
+   *Done when:* you can point at a wrong "now" in the answer and explain
+   why no training data could have contained it.
 
 ---
 

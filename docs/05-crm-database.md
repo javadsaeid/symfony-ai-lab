@@ -27,37 +27,39 @@ Step 7  AI tools that query the CRM (next)
 └──────────────────────────────────────────┼──────────────────────────┘
                                            │ SQL (DATABASE_URL)
                     ┌──────────────────────▼───────────────────────┐
-                    │  EXISTING Postgres 16 container              │
-                    │  cleaningservice-db-1 @ host:15432           │
+                    │  Postgres 16 — the `db` service in           │
+                    │  docker-compose.yml @ host:15432             │
                     │  └── database: crm  (4 tables)               │
                     └──────────────────────────────────────────────┘
 ```
 
 ---
 
-## 2. The database decision: reuse, don't download
+## 2. The database decision: a service of our own (default) — or reuse one
 
-The project deliberately has **no `db` service** in `docker-compose.yml`:
+**Default (what a fresh clone does):** `docker-compose.yml` ships a `db`
+service (PostgreSQL 16, database/user `crm`, host port 15432) with a
+healthcheck; the `app` service waits for it via
+`depends_on: condition: service_healthy`. The credentials are local-demo
+defaults — override them for anything real. No manual `CREATE DATABASE`
+is needed: the image creates the `crm` database on first start.
 
-```yaml
-# NOTE: no Postgres service in this file on purpose — we reuse the
-# existing cleaningservice-db-1 container (postgres:16, host port 15432).
-# DATABASE_URL in .env.local points at it via host.docker.internal.
-```
-
-Three facts made this work:
-
-| Fact | Value |
-|---|---|
-| Existing container | `cleaningservice-db-1` (postgres:16-alpine, healthy) |
-| Reachable from host as | `127.0.0.1:15432` |
-| Reachable from *container* as | `host.docker.internal:15432` ✅ (verified with `fsockopen`) |
+**Alternative (the author's original setup):** reuse an *existing*
+Postgres container instead of downloading another image. That is exactly
+how this project started — the `cleaningservice-db-1` container on the
+author's machine, reached from the app container as
+`host.docker.internal:15432` (verified with `fsockopen`), with a
+one-time `CREATE DATABASE crm;` inside it:
 
 ```bash
-# one-time: create OUR database inside their server (their data untouched)
+# only for the reuse-an-existing-server path:
 docker exec cleaningservice-db-1 psql -U cleaningservice -d cleaningservice \
   -c "CREATE DATABASE crm;"
 ```
+
+Whichever path you take, `DATABASE_URL` in `.env.local` is the only
+difference (next section). Pick **one** — if both servers try to bind
+host port 15432, Docker will refuse to start the second one.
 
 ### Where the credentials live
 
@@ -65,8 +67,10 @@ docker exec cleaningservice-db-1 psql -U cleaningservice -d cleaningservice \
 # .env            (committed) — NO password
 DATABASE_URL=
 
-# .env.local      (git-ignored) — real value
-DATABASE_URL="postgresql://cleaningservice:<password>@host.docker.internal:15432/crm?serverVersion=16&charset=utf8"
+# .env.local      (git-ignored) — real value; default `db` service:
+DATABASE_URL="postgresql://crm:crm_dev@db:5432/crm?serverVersion=16&charset=utf8"
+# (reuse-an-existing-server path instead:
+#  DATABASE_URL="postgresql://<user>:<password>@host.docker.internal:15432/crm?serverVersion=16&charset=utf8")
 ```
 
 > **Rule:** `.env` documents *what* is needed; `.env.local` holds the
@@ -192,13 +196,21 @@ Controllers never write SQL. Each entity gets a repository
 public function search(string $query): array
 {
     return $this->createQueryBuilder('c')
-        ->where('c.name ILIKE :q')        // ILIKE = case-insensitive (PostgreSQL)
-        ->setParameter('q', '%'.$query.'%')   // parameter binding = no SQL injection
+        ->where('LOWER(c.name) LIKE :q')        // case-insensitive, portable (see note below)
+        ->orWhere('LOWER(c.industry) LIKE :q')
+        ->setParameter('q', '%'.mb_strtolower($query).'%')   // bind lowercase too; parameter = no SQL injection
         ->orderBy('c.name')
         ->getQuery()
         ->getResult();                    // rows → Company objects (hydration)
 }
 ```
+
+> Why not PostgreSQL's `ILIKE`? DQL is not SQL — Doctrine's parser rejects
+> `ILIKE` outright. This exact bug was hit and fixed in Step 7; the full
+> story (and the `LOWER(...) LIKE lowercased-pattern` emulation used above
+> and in the real `CompanyRepository::search()`) is in
+> [06 §5](06-ai-meets-crm.md). The snippet above already shows the
+> *working* version so you don't have to hit the bug first.
 
 **The two money queries** (aggregate + AI-friendly summaries):
 
@@ -229,6 +241,10 @@ Design points worth copying:
 - **One `flush()`** — Doctrine batches everything into one transaction.
 - **Realistic free-text notes** ("Wants a 10% discount… CFO next week") —
   this is the data that makes AI summaries impressive later.
+- **Relative dates** — close dates/activity timestamps are computed from
+  the seeding day (open deals in the future, won/lost recently), so the
+  demo works in any year. Expected tool output in later lessons therefore
+  shows *your* seed date, not a fixed calendar date.
 - Deals cover **all 5 stages** so the dashboard shows a full pipeline.
 
 ---
@@ -243,7 +259,7 @@ Design points worth copying:
 
 ```php
 #[Route('/crm/company/{id}', name: 'app_crm_company', requirements: ['id' => '\d+'])]
-public function function company(int $id): Response
+public function company(int $id): Response
 {
     $company = $this->companies->find($id);       // SELECT ... WHERE id = ?
     if (null === $company) {
@@ -261,13 +277,17 @@ GET /crm/company/1  → 200   "Acme Manufacturing" + Maria Schmidt + timeline
 GET /crm/contact/1  → 200   Maria Schmidt + her activities
 ```
 
+> Money formats differ by layer on purpose: the **UI** groups thousands
+> (`€48.000`), while text handed to the model and stored values are plain
+> (`48000.00`). Don't "fix" one to match the other.
+
 ---
 
 ## 8. Troubleshooting we actually hit
 
 | Problem | Cause | Fix |
 |---|---|---|
-| `service "database" has neither an image nor a build context` | Doctrine recipe added a `database` service to `compose.override.yaml` **and** `docker-compose.yml` | removed both — we don't need a second Postgres |
+| `service "database" has neither an image nor a build context` | Doctrine recipe added a `database` service to `compose.override.yaml` **and** `docker-compose.yml` | removed the duplicates at the time (the author was reusing an existing Postgres) — the repo now ships exactly **one** intentional `db` service; don't let a recipe add a second one |
 | `Role "postgres" does not exist` | guessed the wrong superuser | read real credentials: `docker inspect <container> \| grep POSTGRES` |
 | Connection refused from container | used `127.0.0.1` (that's the container itself) | use `host.docker.internal` |
 | `doctrine:query:sql is not defined` | command name differs by version | use `doctrine:migrations:*` / custom commands |
@@ -276,9 +296,20 @@ GET /crm/contact/1  → 200   Maria Schmidt + her activities
 
 ## 9. Exercises
 
-1. Add a `Company::setDescription(string)` field → `migrations:diff` → migrate.
-2. Write `CompanyRepository::findByName()` and use it in a route.
-3. Add a `/crm/search?q=` page using `search()`.
+1. Add a nullable `description` field to `Company` (property + getter/setter)
+   → `migrations:diff` → migrate.
+   *Done when:* the new column exists (`doctrine:schema:validate` passes)
+   and the field survives a page reload after you set it in seed/fixtures.
+2. Use the existing `CompanyRepository::findOneByName()` (Step 8's exact,
+   case-insensitive lookup) behind a route such as
+   `/crm/company/by-name/{name}` that redirects to the company page — or
+   404s when there is no match. (No new repository method needed.)
+   *Done when:* `/crm/company/by-name/acme manufacturing` (any case)
+   lands on Acme's page.
+3. Add a `/crm/search?q=` page using `search()`, rendering matching
+   companies as links to their pages.
+   *Done when:* `?q=acme` lists Acme Manufacturing and `?q=zzz` shows an
+   explicit "no results" message (not an error).
 
 ---
 

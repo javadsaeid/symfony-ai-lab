@@ -158,13 +158,14 @@ server for the same reason — escaping happens at *both* boundaries.
 # page contains the form + JS
 curl -s http://localhost:8000/chat | grep -c "chat-form"
 
-# JSON round-trip
-curl -s -X POST http://localhost:8000/chat/message \
+# JSON round-trip (save the session cookie on this first request;
+# on Windows PowerShell use curl.exe, not the curl alias)
+curl -s -c cookies.txt -X POST http://localhost:8000/chat/message \
   -H "Content-Type: application/json" -d '{"message":"Say AJAX works, exactly three words."}'
-# → {"role":"assistant","content":"AJAX works fine."}
+# → {"role":"assistant","content":"AJAX works fine."}   (wording varies)
 
 # history persisted in the session
-curl -s -b cookies.txt http://localhost:8000/chat | grep -c 'class="message'
+curl -s -b cookies.txt -c cookies.txt http://localhost:8000/chat | grep -c 'class="message'
 # → 2  (user + assistant)
 ```
 
@@ -186,6 +187,13 @@ the history **we** re-sent. Stateless agent, stateful application. ✅
 
 Add a **"Clear conversation"** button: a `POST /chat/clear` route that
 `$session->remove('chat_history')`, then reload the page.
+*Done when:* after clearing, the chat renders empty and the model no
+longer knows anything from the previous conversation.
+
+> The finished version in this repo goes one step further — JSON response
+> + `fetch()`, no reload, plus suggestion chips and `/chat?q=…` deep
+> links. That's [Step 8.5](08-demo-polish.md). Your reload version is a
+> perfectly good first pass; compare the two afterwards.
 
 ---
 

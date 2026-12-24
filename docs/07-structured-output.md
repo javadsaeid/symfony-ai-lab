@@ -5,6 +5,15 @@
 > validated PHP object**; a human confirms (editable fields); only then
 > does Doctrine `INSERT` a real `deal` row.
 
+> **Prerequisites (this is the biggest lesson — take it in two sittings):**
+> Parts A (§1–§3: the `DealDraft` contract + CLI drafting) and B (§4–§5:
+> confirm endpoint, write path, UI) can be done on separate days.
+> You should be comfortable with Symfony service autowiring /
+> `#[Autowire(service: …)]` (Step 7 touched it) and have seen validator
+> attributes (`#[Assert\…]`) at least in passing — §2 introduces both
+> *as used here*, but not from zero. If §6's gotchas surprise you, that's
+> normal: they are the lesson.
+
 ```
 User note: "Acme wants 50k for a warehouse automation project, close in March"
         │
@@ -103,7 +112,7 @@ Three things are doing the heavy lifting:
    Use `string` with `''` for "missing" and enforce/accept it in validation.
 
 The generated schema (first lines — inspect it yourself with
-`(new ResponseFormatFactory())->create(DealDraft::class)`):
+`(new \Symfony\AI\Platform\StructuredOutput\ResponseFormatFactory())->create(DealDraft::class)`):
 
 ```json
 {
@@ -150,7 +159,7 @@ agent:
             - company: customer name as mentioned (prefer an exact known CRM company name)
             - value: EUR amount as a plain number; 0 if no amount is mentioned
             - stage: lead unless the note clearly says it is further along
-            - closeDate: YYYY-MM-DD if a date/period is mentioned, "" otherwise
+            - closeDate: YYYY-MM-DD if a date/period is mentioned (relative to "Today" above; a vague month/period uses the last day of its nearest future occurrence), "" only when no date/period is mentioned at all
             Never invent a price or a date that the note does not support.
 ```
 
@@ -389,15 +398,24 @@ private readonly AgentInterface $drafter,
 skip `null` and `''`. The extra `Regex` allows the empty string and
 requires `YYYY-MM-DD` when present.
 
-### d) Small model = conservative, not psychic
+### d) Small model = conservative, not psychic — and the date policy
 Asked *"Globex needs 18k for a logistics dashboard, close end of next
 month"*, `qwen2.5:3b` returned:
 `title: Logistics Dashboard, company: Globex Logistics, value: 18000,
-stage: lead, closeDate: ""` — it did **not** invent a date, which is
-exactly what the prompt asked ("never invent a price or date"). The date
-is a job for either a bigger model or the human editing the form. Also:
-the model knows nothing about the clock or DB — we inject today's date
-and the list of known companies into the prompt on every call.
+stage: lead, closeDate: ""`.
+
+**The one date policy (all three places agree):** if the note mentions a
+date or period — including vague ones like "March" or "end of next
+month" — resolve it relative to the injected "Today" (vague month/period
+→ last day of its nearest future occurrence, per the `closeDate`
+`#[Schema]` description in `DealDraft.php:63` and the agent prompt);
+use `""` only when **no** date/period is mentioned at all. So the Globex
+answer above is the model *missing* the period resolution (a 3B weakness,
+not the desired behaviour) — which is precisely why the draft is editable
+and why Exercise 1 asks for a deterministic helper. Never present `""`
+for a mentioned period as "correct by policy". Also: the model knows
+nothing about the clock or DB — we inject today's date and the list of
+known companies into the prompt on every call.
 
 ### e) Cleanup test data carefully
 During verification, "Globex Logistics" turned out to be an **existing
@@ -407,15 +425,21 @@ the cleanup wasn't. For tests, target the created row id (or a clearly
 unique name like `Zeta Robotics`), and reset with:
 
 ```bash
-docker exec cleaningservice-db-1 psql -U cleaningservice -d crm \
+# with the shipped `db` service:
+docker compose exec db psql -U crm -d crm \
   -c "TRUNCATE activity, deal, contact, company RESTART IDENTITY CASCADE;"
 docker compose exec app php bin/console crm:seed
+# (on the author's original shared container it was:
+#  docker exec cleaningservice-db-1 psql -U cleaningservice -d crm …)
 ```
 
-### f) Composer inside the container has no zip extension
-`composer require` failed in the container ("zip extension and unzip/7z
-missing"); it worked from the host (same `composer.lock`). Dockerfile can
-be improved later (`git`/`unzip`), not blocking today.
+### f) Composer inside the container needs zip/unzip/git
+`composer require` originally failed in the container ("zip extension and
+unzip/7z missing"); it worked from the host (same `composer.lock`). The
+Dockerfile now installs `zip`, `unzip` and `git`, so
+`docker compose exec app composer require …` works in-container — rebuild
+with `docker compose up -d --build` (and refresh the `vendor` volume with
+`docker compose exec app composer install`) if you still see the error.
 
 ### g) Hidden `required` inputs block the submit button
 The "Add a deal from a note" form initially hides the editable draft
@@ -435,6 +459,13 @@ for JSON) before this ever faces a real network.
 
 ## 7. Verification checklist
 
+> **Check invariants, not literals.** Model wording, resolved dates
+> (relative to *today*, injected per call) and auto-increment ids depend
+> on when/what your database already contains. A pass is: draft is a
+> valid typed `DealDraft` with the right company/value/stage, confirming
+> creates exactly one deal attached to the matched company, and invalid
+> input yields 422 with field violations. On Windows use `curl.exe`.
+
 ```bash
 # 1. Draft from the CLI — typed object, no DB write
 docker compose exec app php bin/console crm:deal:draft \
@@ -452,10 +483,10 @@ curl -s -X POST http://localhost:8000/crm/deal/confirm \
   -H "Content-Type: application/json" \
   -d '{"title":"Logistics Dashboard","company":"acme manufacturing",
        "value":"18000","stage":"lead","closeDate":"2027-01-31"}'
-# → HTTP 201 {"ok":true,"dealId":6,"company":"Acme Manufacturing",
+# → HTTP 201 {"ok":true,"dealId":<new id>,"company":"Acme Manufacturing",
 #             "companyUrl":"/crm/company/1", ...}
 
-# 4. Confirm — brand-new company gets created (id 5, deal 6)
+# 4. Confirm — brand-new company gets created (new company + deal ids)
 curl -s -X POST http://localhost:8000/crm/deal/confirm \
   -H "Content-Type: application/json" \
   -d '{"title":"Warehouse robots pilot","company":"Zeta Robotics",
@@ -464,7 +495,7 @@ curl -s -X POST http://localhost:8000/crm/deal/confirm \
 # 5. Invalid input → 422 with violations (see section 4)
 
 # 6. DB is the truth
-docker exec cleaningservice-db-1 psql -U cleaningservice -d crm -c \
+docker compose exec db psql -U crm -d crm -c \
   "SELECT d.id, d.title, c.name, d.value, d.stage, d.expected_close_date
      FROM deal d JOIN company c ON c.id = d.company_id ORDER BY d.id;"
 ```
@@ -472,8 +503,11 @@ docker exec cleaningservice-db-1 psql -U cleaningservice -d crm -c \
 **Actual results during development:**
 
 - Cold model call: ~50 s; warm call: **3.3 s** (`qwen2.5:3b`, CPU-only Docker).
-- `crm:deal:draft` produced `Warehouse Automation / Acme Manufacturing / 50000.00 / lead / 2026-03-31`.
-- HTTP `draft` produced `Logistics Dashboard / Globex Logistics / 18000 / lead / ""`.
+- `crm:deal:draft` produced `Warehouse Automation / Acme Manufacturing / 50000.00 / lead / 2026-03-31`
+  (that date was the nearest future March on the author's run day —
+  yours resolves relative to *your* today, per §6d).
+- HTTP `draft` produced `Logistics Dashboard / Globex Logistics / 18000 / lead / ""`
+  (model missed the "end of next month" period — see §6d).
 - Confirm #1 (input `acme manufacturing`): `HTTP 201`, deal 6 attached to
   **company 1 Acme Manufacturing** — company count stayed 4.
 - Confirm #2 (new company `Zeta Robotics`): `HTTP 201`, company 5 created,
@@ -491,16 +525,31 @@ docker exec cleaningservice-db-1 psql -U cleaningservice -d crm -c \
 1. **Fill in "close end of next month"**: give `deal_drafter` a tiny
    deterministic helper in the prompt (today + first/last day of next
    month) and check whether the small model uses it.
+   *Done when:* the Globex note from §6d drafts with the correct
+   last-day-of-next-month date (computed from your run date), and a note
+   with no date still drafts `closeDate: ""`.
 2. **Extract the contact too**: add an optional `contact` field to
    `DealDraft`, match it against that company's contacts in `DealIntake`,
    and set `$deal->setContact()` when found.
+   *Done when:* a note naming Maria Schmidt creates a deal whose contact
+   is Maria, and an unknown contact name creates the deal with no contact
+   (no crash, no invented person).
 3. **Duplicate guard**: in `DealIntake::save()`, refuse (or return the
    existing) deal with the same `title` + `company`; surface it as a 409.
+   *Done when:* confirming the same note twice leaves exactly one new
+   deal row and the second response is the documented 409 payload.
 4. **The tool alternative**: write a `create_deal` tool and let the
    *default* chat agent call it. Compare: when is a tool (multi-turn,
    conversational) better than `response_format` (one-shot extraction)?
+   *Done when:* you have a short written comparison (in your notes/PR
+   description) naming one case each way, grounded in what you observed.
+   Keep any write tool behind the confirmation pattern of §4 — chat alone
+   must never insert silently.
 5. **CSRF**: add a token to the confirm endpoint and verify a cross-site
    `fetch()` is rejected.
+   *Done when:* a request without/with a wrong token gets 403, the real
+   UI flow still confirms successfully, and you can point to the token
+   check in the controller.
 
 ---
 
