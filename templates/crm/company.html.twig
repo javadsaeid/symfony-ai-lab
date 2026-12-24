@@ -39,6 +39,14 @@
                 <span class="stage stage-{{ deal.stage }}">{{ deal.stage }}</span>
                 {{ deal.title }} — €{{ deal.value|number_format(0, ',', '.') }}
                 {% if deal.expectedCloseDate %} · expected {{ deal.expectedCloseDate|date('Y-m-d') }}{% endif %}
+                <form class="stage-form" method="post" action="{{ path('app_crm_deal_stage', {id: deal.id}) }}">
+                    <select name="stage" aria-label="Stage for {{ deal.title }}">
+                        {% for stage in stages %}
+                            <option value="{{ stage }}"{{ stage == deal.stage ? ' selected' }}>{{ stage }}</option>
+                        {% endfor %}
+                    </select>
+                    <button class="secondary" type="submit">Update</button>
+                </form>
             </li>
         {% else %}
             <li>No deals.</li>

@@ -54,7 +54,18 @@ to clear the bubbles in place and hide itself — **no page reload**.
 conversation *pointer*; the archived conversation stays in the database.
 See [09 §3](09-memory.md).)
 
-## 6. What to verify (invariants, not exact text)
+## 6. Deal stage quick-edit
+
+Each deal on the dashboard's Latest deals table and on its company page
+has a stage `<select>` + Update button (`POST /crm/deal/{id}/stage` in
+`CrmController`). This is the app's only manual UPDATE, added so
+students can change system state themselves and watch *all* readers
+react — home open-pipeline total, dashboard stage aggregates, company
+badge, and the AI's `pipeline_summary` answer. The entity setter is the
+gatekeeper (unknown stages → 422); there is no transition rule and no
+history, by design ([0.md](../0.md) §5).
+
+## 7. What to verify (invariants, not exact text)
 
 Model wording varies between runs and machines; check behaviour instead:
 

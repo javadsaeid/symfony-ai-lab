@@ -10,6 +10,9 @@ use App\Repository\ActivityRepository;
 use App\Repository\CompanyRepository;
 use App\Repository\ContactRepository;
 use App\Repository\DealRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -34,6 +37,7 @@ final class CrmController
         private readonly DealRepository $deals,
         private readonly ActivityRepository $activities,
         private readonly Environment $twig,
+        private readonly EntityManagerInterface $em,
     ) {
     }
 
@@ -77,6 +81,7 @@ final class CrmController
             'company' => $company,
             'contacts' => $this->contacts->findByCompany($id),
             'deals' => $company->getDeals()->toArray(),
+            'stages' => Deal::STAGES,                     // for the stage quick-edit forms
             'activities' => $this->activities->timelineForAi($id),  // shared with the AI tool
         ]));
     }
@@ -96,5 +101,43 @@ final class CrmController
             'contact' => $contact,
             'activities' => $this->activities->findRecentByContact($id),
         ]));
+    }
+
+    /**
+     * Stage quick-edit (the one manual UPDATE in the UI).
+     *
+     * The <select> only offers Deal::STAGES, but a tampered request can
+     * send anything — so the entity setter is the real gatekeeper: it
+     * throws on unknown stages, which we surface as a plain 422.
+     * There is deliberately no transition rule (lead → won is allowed)
+     * and no history row: stage is a current-value column (see 0.md §5).
+     * No CSRF token, like the other JSON/form endpoints: local demo
+     * with no auth — see 0.md §8 before exposing this anywhere.
+     */
+    #[Route('/crm/deal/{id}/stage', name: 'app_crm_deal_stage', methods: ['POST'], requirements: ['id' => '\d+'])]
+    public function updateDealStage(int $id, Request $request): Response
+    {
+        $deal = $this->deals->find($id);
+        if (null === $deal) {
+            throw new NotFoundHttpException('Deal not found.');
+        }
+
+        try {
+            $deal->setStage(trim((string) $request->request->get('stage', '')));
+        } catch (\InvalidArgumentException $e) {
+            return new Response($e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $this->em->flush();
+
+        // Back to wherever the form was submitted (dashboard or company
+        // page), falling back to the dashboard. Only local /crm paths
+        // are honoured — never redirect to an arbitrary Referer URL.
+        $path = parse_url((string) $request->headers->get('referer', ''), \PHP_URL_PATH);
+        if (!\is_string($path) || (!str_starts_with($path, '/crm'))) {
+            $path = '/crm';
+        }
+
+        return new RedirectResponse($path);
     }
 }
