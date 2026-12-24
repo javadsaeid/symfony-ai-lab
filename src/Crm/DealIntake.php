@@ -5,6 +5,7 @@ namespace App\Crm;
 use App\Ai\DealDraft;
 use App\Entity\Company;
 use App\Entity\Deal;
+use App\Entity\DealStageChange;
 use App\Repository\CompanyRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -47,6 +48,14 @@ final class DealIntake
 
         // addDeal() adds to the company's collection AND sets deal.company.
         $company->addDeal($deal);
+
+        // Open the deal's stage log with its creation entry (source: intake).
+        $deal->addStageChange(
+            (new DealStageChange())
+                ->setFromStage(null)
+                ->setToStage($data['stage'])
+                ->setSource('intake'),
+        );
 
         $this->em->persist($deal);                   // schedule the INSERT
         $this->em->flush();                          // execute it now, returns the generated id

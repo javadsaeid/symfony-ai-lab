@@ -56,14 +56,22 @@ See [09 §3](09-memory.md).)
 
 ## 6. Deal stage quick-edit
 
-Each deal on the dashboard's Latest deals table and on its company page
-has a stage `<select>` + Update button (`POST /crm/deal/{id}/stage` in
-`CrmController`). This is the app's only manual UPDATE, added so
+Each deal on its **company page** has a stage `<select>` + Update button
+(`POST /crm/deal/{id}/stage` in `CrmController`) — deliberately the
+*only* place: the dashboard's Latest deals table stays read-only
+(badges), so editing happens in the context of the account the deal
+belongs to. This is the app's only manual UPDATE, added so
 students can change system state themselves and watch *all* readers
 react — home open-pipeline total, dashboard stage aggregates, company
 badge, and the AI's `pipeline_summary` answer. The entity setter is the
-gatekeeper (unknown stages → 422); there is no transition rule and no
-history, by design ([0.md](../0.md) §5).
+gatekeeper (unknown stages → 422); there is no transition rule
+(`lead → won` is allowed), by design ([0.md](../0.md) §5).
+
+Each real change appends a **stage log** entry (`DealStageChange`:
+from → to, source `seed`/`intake`/`manual`, timestamp), shown under the
+deal on its company page — the deal's loop so far. Creation (seed or AI
+intake) opens the log; re-submitting the current stage adds nothing;
+direct SQL bypasses it.
 
 ## 7. What to verify (invariants, not exact text)
 

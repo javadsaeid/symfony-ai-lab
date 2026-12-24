@@ -6,10 +6,12 @@ use App\Demo\DemoContent;
 use App\Entity\Company;
 use App\Entity\Contact;
 use App\Entity\Deal;
+use App\Entity\DealStageChange;
 use App\Repository\ActivityRepository;
 use App\Repository\CompanyRepository;
 use App\Repository\ContactRepository;
 use App\Repository\DealRepository;
+use App\Repository\DealStageChangeRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,6 +40,7 @@ final class CrmController
         private readonly ActivityRepository $activities,
         private readonly Environment $twig,
         private readonly EntityManagerInterface $em,
+        private readonly DealStageChangeRepository $stageChanges,
     ) {
     }
 
@@ -77,11 +80,16 @@ final class CrmController
             throw new NotFoundHttpException('Company not found.');  // → 404 page
         }
 
+        $deals = $company->getDeals()->toArray();
+
         return new Response($this->twig->render('crm/company.html.twig', [
             'company' => $company,
             'contacts' => $this->contacts->findByCompany($id),
-            'deals' => $company->getDeals()->toArray(),
+            'deals' => $deals,
             'stages' => Deal::STAGES,                     // for the stage quick-edit forms
+            'stageHistory' => $this->stageChanges->findByDealIds(   // the loop of each deal
+                array_map(static fn (Deal $deal): int => $deal->getId(), $deals),
+            ),
             'activities' => $this->activities->timelineForAi($id),  // shared with the AI tool
         ]));
     }
@@ -109,8 +117,9 @@ final class CrmController
      * The <select> only offers Deal::STAGES, but a tampered request can
      * send anything — so the entity setter is the real gatekeeper: it
      * throws on unknown stages, which we surface as a plain 422.
-     * There is deliberately no transition rule (lead → won is allowed)
-     * and no history row: stage is a current-value column (see 0.md §5).
+     * There is deliberately no transition rule (lead → won is allowed);
+     * every real change is appended to the deal's stage log
+     * (DealStageChange, source "manual") — see 0.md §5.
      * No CSRF token, like the other JSON/form endpoints: local demo
      * with no auth — see 0.md §8 before exposing this anywhere.
      */
@@ -122,10 +131,23 @@ final class CrmController
             throw new NotFoundHttpException('Deal not found.');
         }
 
+        $fromStage = $deal->getStage();
+
         try {
             $deal->setStage(trim((string) $request->request->get('stage', '')));
         } catch (\InvalidArgumentException $e) {
             return new Response($e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        // Log the transition in the deal's loop — but only a real
+        // change: re-submitting the current stage writes no entry.
+        if ($fromStage !== $deal->getStage()) {
+            $deal->addStageChange(
+                (new DealStageChange())
+                    ->setFromStage($fromStage)
+                    ->setToStage($deal->getStage())
+                    ->setSource('manual'),
+            );
         }
 
         $this->em->flush();

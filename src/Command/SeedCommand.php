@@ -6,6 +6,7 @@ use App\Entity\Activity;
 use App\Entity\Company;
 use App\Entity\Contact;
 use App\Entity\Deal;
+use App\Entity\DealStageChange;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -97,6 +98,16 @@ class SeedCommand extends Command
                 ->setBody('Sara chose to stay with their current supplier on price. Revisit in 6 months when the contract ends.')
                 ->setHappenedAt($today->modify('-34 days')->setTime(8, 45))->setContact($sara),
         ];
+
+        // Each seeded deal opens its stage log with a creation entry.
+        foreach ($deals as $deal) {
+            $deal->addStageChange(
+                (new DealStageChange())
+                    ->setFromStage(null)
+                    ->setToStage($deal->getStage())
+                    ->setSource('seed'),
+            );
+        }
 
         // One flush() → Doctrine diffs the state and issues the INSERTs.
         foreach ([$acme, $globex, $initech, $umbrella] as $o) { $this->em->persist($o); }

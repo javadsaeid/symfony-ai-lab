@@ -89,13 +89,16 @@ docker compose exec app php bin/phpunit
 2. **Chat** (`/chat`) — suggestion chips, "New chat" starts a fresh
    conversation (the old one is kept in the database, Step 9), and
    `/chat?q=...` deep links pre-fill + auto-ask a question.
-3. **CRM** (`/crm`) — pipeline + latest deals (with a stage dropdown per
-   deal to move it through the pipeline), companies with an **Ask AI**
-   button per row, and **"Add a deal from a note"**: *Use example note* →
+3. **CRM** (`/crm`) — pipeline + latest deals (read-only stage badges),
+   companies with an **Ask AI** button per row, and
+   **"Add a deal from a note"**: *Use example note* →
    **Draft with AI** → edit fields → **Confirm & save deal** (updates the
    tables without a page reload).
-4. **Company / Contact pages** — **Ask AI about this company/contact**
-   jumps straight into the chat with the question already sent.
+4. **Company page** (`/crm/company/{id}`) — contacts, deals with a
+   **stage dropdown per deal** (the only place stages are edited) plus
+   each deal's stage log, and **Ask AI about this company**.
+   **Contact pages** — **Ask AI about this contact** jumps straight into
+   the chat with the question already sent.
 
 ## Providers
 

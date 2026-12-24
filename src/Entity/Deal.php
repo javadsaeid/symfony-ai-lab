@@ -3,6 +3,8 @@
 namespace App\Entity;
 
 use App\Repository\DealRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -61,11 +63,22 @@ class Deal
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Contact $contact = null;
 
+    /**
+     * Inverse side of DealStageChange::$deal — the deal's stage log
+     * ("the loop of the deal"), oldest entry first when read via
+     * DealStageChangeRepository.
+     *
+     * @var Collection<int, DealStageChange>
+     */
+    #[ORM\OneToMany(mappedBy: 'deal', targetEntity: DealStageChange::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
+    private Collection $stageChanges;
+
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
     public function __construct()
     {
+        $this->stageChanges = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
     }
 
@@ -155,6 +168,33 @@ class Deal
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    /**
+     * @return Collection<int, DealStageChange>
+     */
+    public function getStageChanges(): Collection
+    {
+        return $this->stageChanges;
+    }
+
+    public function addStageChange(DealStageChange $change): self
+    {
+        if (!$this->stageChanges->contains($change)) {
+            $this->stageChanges->add($change);
+            $change->setDeal($this);   // keep the owning side in sync
+        }
+
+        return $this;
+    }
+
+    public function removeStageChange(DealStageChange $change): self
+    {
+        if ($this->stageChanges->removeElement($change) && $change->getDeal() === $this) {
+            $change->setDeal(null);
+        }
+
+        return $this;
     }
 
     public function __toString(): string

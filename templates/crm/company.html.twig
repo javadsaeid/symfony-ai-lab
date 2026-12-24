@@ -47,6 +47,14 @@
                     </select>
                     <button class="secondary" type="submit">Update</button>
                 </form>
+                <div class="stage-log">
+                    <span class="hint">Stage log:</span>
+                    {% for change in stageHistory[deal.id]|default([]) %}
+                        <span class="stage-log-entry">{{ change.label }} <small>({{ change.createdAt|date('Y-m-d') }}, {{ change.source }})</small></span>
+                    {% else %}
+                        <span class="hint">no entries yet</span>
+                    {% endfor %}
+                </div>
             </li>
         {% else %}
             <li>No deals.</li>
