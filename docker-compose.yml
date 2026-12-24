@@ -1,0 +1,30 @@
+services:
+  # The Symfony application (PHP built-in dev server on port 8000)
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    environment:
+      # From inside a container "localhost" is the container itself,
+      # so the host machine is reached via host.docker.internal.
+      LMSTUDIO_HOST_URL: http://host.docker.internal:1234
+      OLLAMA_HOST_URL: http://ollama:11434
+    command: php -S 0.0.0.0:8000 -t public public/router.php
+
+  # Local LLM server — models are pulled with:
+  #   docker compose exec ollama ollama pull qwen2.5:3b
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+
+  # NOTE: no Postgres service in this file on purpose — we reuse the
+  # existing cleaningservice-db-1 container (postgres:16, host port 15432).
+  # DATABASE_URL in .env.local points at it via host.docker.internal.
+
+volumes:
+  ollama-data:

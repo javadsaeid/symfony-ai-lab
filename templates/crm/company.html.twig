@@ -1,0 +1,57 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ company.name }} · CRM{% endblock %}
+
+{% block body %}
+    {# Buttons: back to the dashboard + one-click AI deep link #}
+    <div class="actions">
+        <a class="btn secondary" href="{{ path('app_crm') }}">← Dashboard</a>
+        <a class="btn" href="{{ path('app_chat', {q: 'Tell me everything about ' ~ company.name}) }}">Ask AI about this company</a>
+    </div>
+
+    <h1>{{ company.name }}</h1>
+    <p>
+        <strong>Industry:</strong> {{ company.industry ?? '—' }}
+        {% if company.website %}
+            · <strong>Web:</strong> <a href="{{ company.website }}">{{ company.website }}</a>
+        {% endif %}
+    </p>
+
+    {# ── Contacts of this company ── #}
+    <h2>Contacts ({{ contacts|length }})</h2>
+    <ul>
+        {% for contact in contacts %}
+            <li>
+                <a href="{{ path('app_crm_contact', {id: contact.id}) }}">{{ contact.fullName }}</a>
+                — {{ contact.email }}
+                {% if contact.phone %} · {{ contact.phone }}{% endif %}
+            </li>
+        {% else %}
+            <li>No contacts.</li>
+        {% endfor %}
+    </ul>
+
+    {# ── Deals of this company ── #}
+    <h2>Deals ({{ deals|length }})</h2>
+    <ul>
+        {% for deal in deals %}
+            <li>
+                <span class="stage stage-{{ deal.stage }}">{{ deal.stage }}</span>
+                {{ deal.title }} — €{{ deal.value|number_format(0, ',', '.') }}
+                {% if deal.expectedCloseDate %} · expected {{ deal.expectedCloseDate|date('Y-m-d') }}{% endif %}
+            </li>
+        {% else %}
+            <li>No deals.</li>
+        {% endfor %}
+    </ul>
+
+    {# ── Activity timeline (same strings the AI tool receives) ── #}
+    <h2>Activity timeline</h2>
+    {% for entry in activities %}
+        <div class="activity">
+            <p><strong>{{ entry }}</strong></p>
+        </div>
+    {% else %}
+        <p>No activities.</p>
+    {% endfor %}
+{% endblock %}

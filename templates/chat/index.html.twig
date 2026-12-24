@@ -1,0 +1,153 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Chat · Symfony AI Lab{% endblock %}
+
+{% block body %}
+    <div class="page-head">
+        <h1>Chat with the agent</h1>
+        <button id="chat-clear" type="button" class="secondary"
+                data-clear-url="{{ path('app_chat_clear') }}"
+                {% if not history %}hidden{% endif %}>New chat</button>
+    </div>
+    <p>The agent uses the system prompt <em>"You are a helpful assistant."</em>,
+       real CRM tools and remembers this conversation via the session.
+       Messages are sent with <code>fetch()</code> — no page reload.</p>
+
+    {# One-click demo questions; hidden once the conversation has started #}
+    <div id="suggestions" class="suggestions" {% if history %}hidden{% endif %}>
+        <span class="hint">Try:</span>
+        {% for question in suggestions %}
+            <button type="button" class="chip" data-question="{{ question }}">{{ question }}</button>
+        {% endfor %}
+    </div>
+
+    <div id="chat" class="chat">
+        {% for turn in history %}
+            <div class="message {{ turn.role }}">{{ turn.content }}</div>
+        {% else %}
+            <p class="empty" id="chat-empty">No messages yet — pick a question above or say hello! 👋</p>
+        {% endfor %}
+    </div>
+
+    <form id="chat-form" method="post" action="{{ path('app_chat_message') }}">
+        <input id="chat-input"
+               type="text"
+               name="message"
+               value="{{ prefill }}"
+               placeholder="Ask something..."
+               autocomplete="off"
+               autofocus
+               required>
+        <button id="chat-send" type="submit">Send</button>
+    </form>
+{% endblock %}
+
+{% block javascripts %}
+    <script>
+        const form = document.getElementById('chat-form');
+        const input = document.getElementById('chat-input');
+        const sendButton = document.getElementById('chat-send');
+        const chat = document.getElementById('chat');
+        const suggestions = document.getElementById('suggestions');
+        const clearButton = document.getElementById('chat-clear');
+
+        let sending = false;
+
+        /** Append a chat bubble and scroll it into view. */
+        function addBubble(role, text) {
+            const div = document.createElement('div');
+            div.className = 'message ' + role;
+            div.textContent = text;          // textContent = safe, no HTML injection
+            chat.appendChild(div);
+            div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+            return div;
+        }
+
+        async function sendMessage(text) {
+            text = (text || '').trim();
+            if (!text || sending) return;
+
+            sending = true;
+            input.value = '';
+            input.focus();
+            sendButton.disabled = true;
+            clearButton.hidden = false;
+            suggestions.hidden = true;
+            document.getElementById('chat-empty')?.remove();
+
+            addBubble('user', text);
+            const typing = addBubble('assistant typing', 'Thinking…');
+
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({ message: text }),
+                });
+
+                if (!response.ok) {
+                    throw new Error('HTTP ' + response.status);
+                }
+
+                const data = await response.json();
+                typing.classList.remove('typing');
+                typing.textContent = data.content;
+            } catch (error) {
+                typing.classList.remove('typing');
+                typing.classList.add('error');
+                typing.textContent = '⚠️ Request failed: ' + error.message;
+            } finally {
+                typing.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                sendButton.disabled = false;
+                sending = false;
+            }
+        }
+
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();         // stop the normal form POST/reload
+            sendMessage(input.value);
+        });
+
+        // One-click demo questions ask immediately.
+        suggestions.querySelectorAll('.chip').forEach((chip) => {
+            chip.addEventListener('click', () => sendMessage(chip.dataset.question));
+        });
+
+        // "New chat": wipe history server-side (session) and reset the UI.
+        clearButton.addEventListener('click', async () => {
+            clearButton.disabled = true;
+            try {
+                const response = await fetch(clearButton.dataset.clearUrl, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json' },
+                });
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+
+                chat.innerHTML = '';
+                const empty = document.createElement('p');
+                empty.className = 'empty';
+                empty.id = 'chat-empty';
+                empty.textContent = 'No messages yet — pick a question above or say hello! 👋';
+                chat.appendChild(empty);
+                suggestions.hidden = false;
+                clearButton.hidden = true;
+                input.focus();
+            } catch (error) {
+                addBubble('assistant error', '⚠️ Could not clear the conversation: ' + error.message);
+            } finally {
+                clearButton.disabled = false;
+            }
+        });
+
+        // Deep links from CRM pages (/chat?q=...) pre-fill the input and ask at once.
+        const prefill = input.value.trim();
+        if (prefill) {
+            // Drop the query string so a page reload doesn't ask again.
+            history.replaceState(null, '', '{{ path('app_chat') }}');
+            sendMessage(prefill);
+        }
+    </script>
+{% endblock %}

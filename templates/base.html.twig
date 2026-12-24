@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Symfony AI Lab{% endblock %}</title>
+    <style>
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }   /* author display rules must not beat JS .hidden */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0; background: #f4f5f7; color: #1f2430;
+        }
+        header {
+            background: #1f2430; color: #fff; padding: 12px 20px;
+            display: flex; gap: 16px; align-items: center;
+        }
+        header a { color: #9ecbff; text-decoration: none; }
+        header strong { color: #fff; }
+        header .brand { color: #fff; font-weight: 700; font-size: 16px; margin-right: auto; }
+        header nav { display: flex; gap: 6px; }
+        header nav a { color: #c7d2fe; padding: 6px 12px; border-radius: 8px; font-size: 14px; }
+        header nav a:hover { background: rgba(255,255,255,.08); color: #fff; }
+        header nav a.active { background: #2563eb; color: #fff; }
+        main { max-width: 760px; margin: 24px auto; padding: 0 16px; }
+        .chat { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+        .message {
+            padding: 10px 14px; border-radius: 14px; max-width: 80%;
+            white-space: pre-wrap; line-height: 1.45;
+        }
+        .message.user { background: #2563eb; color: #fff; align-self: flex-end; }
+        .message.assistant { background: #fff; border: 1px solid #e3e6ec; align-self: flex-start; }
+        .message.typing { color: #7a8194; font-style: italic; }
+        .message.error { color: #b91c1c; border-color: #f3b4b4; background: #fef2f2; }
+        /* CRM styling */
+        table { border-collapse: collapse; width: 100%; margin-bottom: 24px; background: #fff; }
+        th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #e3e6ec; font-size: 14px; }
+        th { background: #f0f2f5; }
+        .stage {
+            display: inline-block; padding: 2px 8px; border-radius: 999px;
+            font-size: 12px; background: #e5e9f0; color: #444;
+        }
+        .stage-lead { background: #e0e7ff; color: #3730a3; }
+        .stage-qualified { background: #fef3c7; color: #92400e; }
+        .stage-proposal { background: #dbeafe; color: #1e40af; }
+        .stage-won { background: #dcfce7; color: #166534; }
+        .stage-lost { background: #fee2e2; color: #991b1b; }
+        .stage-call { background: #e0e7ff; color: #3730a3; }
+        .stage-email { background: #fef3c7; color: #92400e; }
+        .stage-meeting { background: #dcfce7; color: #166534; }
+        .stage-note { background: #e5e9f0; color: #444; }
+        .activity { background: #fff; border: 1px solid #e3e6ec; border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; }
+        .activity p { margin: 4px 0; }
+        .empty { color: #7a8194; text-align: center; margin: 40px 0; }
+        form { display: flex; gap: 8px; }
+        input[type="text"] {
+            flex: 1; padding: 12px 14px; border: 1px solid #d4d8e0;
+            border-radius: 10px; font-size: 15px;
+        }
+        button {
+            padding: 12px 22px; border: 0; border-radius: 10px;
+            background: #2563eb; color: #fff; font-size: 15px; cursor: pointer;
+        }
+        button:hover { background: #1d4fd7; }
+        button:disabled { opacity: .6; cursor: wait; }
+        button.secondary { background: #e5e7eb; color: #1f2430; }
+        button.secondary:hover { background: #d1d5db; }
+        /* Step 8: AI deal intake card */
+        .deal-intake {
+            background: #fff; border: 1px solid #e3e6ec; border-radius: 12px;
+            padding: 16px; margin-bottom: 24px; display: block;
+        }
+        .deal-intake textarea {
+            width: 100%; min-height: 64px; padding: 10px 12px; margin-bottom: 8px;
+            border: 1px solid #d4d8e0; border-radius: 10px;
+            font: inherit; font-size: 15px; resize: vertical;
+        }
+        .deal-intake .grid2 {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 4px;
+        }
+        .deal-intake .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4b5563; }
+        .deal-intake .field input, .deal-intake .field select {
+            padding: 8px 10px; border: 1px solid #d4d8e0; border-radius: 8px;
+            font: inherit; font-size: 14px; color: #1f2430; background: #fff;
+        }
+        .deal-intake .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .deal-intake .status { font-size: 13px; color: #6b7280; }
+        .deal-intake .status.error { color: #b91c1c; }
+        .deal-intake .status.success { color: #166534; }
+        .deal-intake .errors { margin: 8px 0 0; padding-left: 18px; color: #b91c1c; font-size: 13px; }
+        .hint { font-weight: normal; font-size: 13px; color: #6b7280; }
+
+        /* Demo UI: links styled as buttons, page actions, cards, chips */
+        a.btn {
+            display: inline-block; padding: 10px 16px; border-radius: 10px;
+            background: #2563eb; color: #fff; text-decoration: none; font-size: 14px;
+            white-space: nowrap;
+        }
+        a.btn:hover { background: #1d4fd7; }
+        a.btn.secondary { background: #e5e7eb; color: #1f2430; }
+        a.btn.secondary:hover { background: #d1d5db; }
+        a.btn.small { padding: 5px 10px; font-size: 13px; border-radius: 8px; }
+        .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+        .deal-intake .actions { margin: 0; }
+        .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .page-head h1 { margin: 0; }
+        .hero {
+            background: linear-gradient(135deg, #1f2430, #2b3a55); color: #fff;
+            border-radius: 16px; padding: 28px 24px; margin-bottom: 20px;
+        }
+        .hero h1 { margin: 10px 0 8px; font-size: 30px; }
+        .hero .lead { color: #d5dbe7; font-size: 16px; line-height: 1.5; max-width: 620px; margin: 0; }
+        .hero .actions { margin: 18px 0 0; }
+        .hero a.btn.secondary { background: #fff; color: #1f2430; }
+        .hero a.btn.secondary:hover { background: #e5e7eb; }
+        .badge {
+            display: inline-block; background: rgba(255,255,255,.12); color: #cfe0ff;
+            font-size: 12px; padding: 4px 10px; border-radius: 999px;
+        }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 20px 0; }
+        .stat { background: #fff; border: 1px solid #e3e6ec; border-radius: 10px; padding: 12px 14px; }
+        .stat strong { display: block; font-size: 22px; }
+        .stat span { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: .04em; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 16px 0 28px; }
+        .card { background: #fff; border: 1px solid #e3e6ec; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+        .card h3 { margin: 0; font-size: 16px; }
+        .card p { margin: 0; font-size: 14px; color: #4b5563; line-height: 1.45; flex: 1; }
+        .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+        .chip {
+            display: inline-block; background: #fff; border: 1px solid #d4d8e0; color: #1f2430;
+            padding: 7px 12px; border-radius: 999px; font-size: 13px;
+            text-decoration: none; cursor: pointer; font-family: inherit;
+        }
+        .chip:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
+        .suggestions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+        .table-wrap { overflow-x: auto; margin-bottom: 24px; -webkit-overflow-scrolling: touch; }
+        .table-wrap table { margin-bottom: 0; }
+        .arch {
+            background: #fff; border: 1px solid #e3e6ec; border-radius: 12px;
+            padding: 14px 16px; font-size: 13px; line-height: 1.5; overflow-x: auto;
+        }
+        @media (max-width: 560px) {
+            .deal-intake .grid2 { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 24px; }
+            header { flex-wrap: wrap; gap: 8px; }
+            .actions .btn { flex: 1 1 auto; text-align: center; }
+            th, td { padding: 6px 8px; font-size: 13px; }
+            .page-head h1 { font-size: 24px; }
+            a.btn.small { padding: 4px 8px; font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+    {% set route = app.request.attributes.get('_route') %}
+    <header>
+        <a class="brand" href="{{ path('app_home') }}">Symfony AI Lab</a>
+        <nav>
+            <a href="{{ path('app_home') }}" class="{{ route == 'app_home' ? 'active' }}">Home</a>
+            {# The real project: CRM over PostgreSQL #}
+            <a href="{{ path('app_crm') }}" class="{{ route starts with 'app_crm' ? 'active' }}">CRM</a>
+            <a href="{{ path('app_chat') }}" class="{{ route starts with 'app_chat' ? 'active' }}">Chat</a>
+        </nav>
+    </header>
+    <main>
+        {% block body %}{% endblock %}
+    </main>
+    {% block javascripts %}{% endblock %}
+</body>
+</html>

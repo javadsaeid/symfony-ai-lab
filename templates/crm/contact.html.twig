@@ -1,0 +1,34 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ contact.fullName }} · CRM{% endblock %}
+
+{% block body %}
+    <div class="actions">
+        <a class="btn secondary" href="{{ path('app_crm_company', {id: contact.company.id}) }}">← {{ contact.company.name }}</a>
+        <a class="btn secondary" href="{{ path('app_crm') }}">Dashboard</a>
+        <a class="btn" href="{{ path('app_chat', {q: 'What happened lately with ' ~ contact.fullName ~ ' at ' ~ contact.company.name ~ '?'}) }}">Ask AI about this contact</a>
+    </div>
+
+    <h1>{{ contact.fullName }}</h1>
+    <p>
+        <strong>Company:</strong>
+        <a href="{{ path('app_crm_company', {id: contact.company.id}) }}">{{ contact.company.name }}</a>
+        · <strong>Email:</strong> <a href="mailto:{{ contact.email }}">{{ contact.email }}</a>
+        {% if contact.phone %} · <strong>Phone:</strong> {{ contact.phone }}{% endif %}
+    </p>
+
+    <h2>Timeline</h2>
+    {% for activity in activities %}
+        <div class="activity">
+            <p>
+                <span class="stage stage-{{ activity.type }}">{{ activity.type }}</span>
+                <strong>{{ activity.subject }}</strong>
+                <em>· {{ activity.happenedAt|date('Y-m-d H:i') }}</em>
+            </p>
+            {# Twig auto-escapes {{ }} output → user data can't inject HTML #}
+            <p>{{ activity.body }}</p>
+        </div>
+    {% else %}
+        <p>No activities logged.</p>
+    {% endfor %}
+{% endblock %}

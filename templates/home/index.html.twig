@@ -1,0 +1,75 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Symfony AI Lab — AI CRM demo{% endblock %}
+
+{% block body %}
+    <section class="hero">
+        <span class="badge">Symfony 7.4 · Symfony AI v0.15 · local Ollama · PostgreSQL 16</span>
+        <h1>AI-driven CRM demo</h1>
+        <p class="lead">
+            A small sales CRM where a local LLM reads the <em>real</em> database through
+            tools, drafts new deals as validated typed objects, and a human confirms
+            every write. No fake data, no cloud API — the model runs on this machine.
+        </p>
+        <div class="actions">
+            <a class="btn" href="{{ path('app_crm') }}">Open CRM dashboard</a>
+            <a class="btn secondary" href="{{ path('app_chat') }}">Ask the AI assistant</a>
+        </div>
+    </section>
+
+    {# Live counts from PostgreSQL — the landing page is not static #}
+    <div class="stats">
+        <div class="stat"><strong>{{ stats.companies }}</strong><span>Companies</span></div>
+        <div class="stat"><strong>{{ stats.contacts }}</strong><span>Contacts</span></div>
+        <div class="stat"><strong>{{ stats.deals }}</strong><span>Deals</span></div>
+        <div class="stat"><strong>{{ stats.activities }}</strong><span>Activities</span></div>
+        <div class="stat"><strong>€{{ stats.openPipelineTotal|number_format(0, ',', '.') }}</strong><span>Open pipeline</span></div>
+    </div>
+
+    <h2>Three things to try in the demo</h2>
+    <div class="cards">
+        <div class="card">
+            <h3>1 · Ask about the pipeline</h3>
+            <p>The agent picks the right tool (<code>pipeline_summary</code>,
+               <code>find_companies</code>, <code>company_profile</code>) and answers
+               from live rows — not from model memory.</p>
+            <a class="btn secondary" href="{{ path('app_crm') }}">Open CRM dashboard</a>
+        </div>
+        <div class="card">
+            <h3>2 · Chat with the CRM</h3>
+            <p>Free-text questions in the browser, answered over AJAX by
+               <code>qwen2.5:3b</code> running locally in Ollama. The conversation
+               is kept in the session.</p>
+            <a class="btn secondary" href="{{ path('app_chat') }}">Open chat</a>
+        </div>
+        <div class="card">
+            <h3>3 · Draft a deal from a note</h3>
+            <p>Write “Acme wants 50k for a warehouse project, close in March” →
+               the model returns a schema-validated <code>DealDraft</code> →
+               you edit and confirm → a real <code>deal</code> row is inserted.</p>
+            <a class="btn secondary" href="{{ path('app_crm') }}#deal-intake">Try deal intake</a>
+        </div>
+    </div>
+
+    <h2>One-click demo questions</h2>
+    <p class="hint">Each chip opens the chat and asks the question immediately:</p>
+    <div class="chips">
+        {% for question in questions %}
+            <a class="chip" href="{{ path('app_chat', {q: question}) }}">{{ question }}</a>
+        {% endfor %}
+    </div>
+
+    <h2 style="margin-top: 28px;">How it works</h2>
+    <pre class="arch">
+Browser ──► Symfony controller ──► Symfony AI agent
+                                     ├─ tools → Doctrine repositories → PostgreSQL
+                                     └─ Ollama (local qwen2.5:3b, CPU)
+
+Deal intake: note ──► DealDraft (JSON Schema + Validator)
+                     ──► human review/edit ──► INSERT deal</pre>
+    <p class="hint">
+        Every step is documented in <code>docs/01</code> … <code>docs/07</code>.
+        Demo data comes from <code>crm:seed</code>; all data lives in the shared
+        PostgreSQL container.
+    </p>
+{% endblock %}

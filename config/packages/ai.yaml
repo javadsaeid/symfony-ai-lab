@@ -1,0 +1,50 @@
+ai:
+    # see https://symfony.com/doc/current/ai/components/platform.html
+    platform:
+        openai:
+            api_key: '%env(OPENAI_API_KEY)%'
+        lmstudio:
+            host_url: '%env(LMSTUDIO_HOST_URL)%'
+        ollama:
+            endpoint: '%env(OLLAMA_HOST_URL)%'
+        # --- Sandbase API disabled for now: we run on local Ollama instead.
+        #     Uncomment to switch back (key lives in .env.local).
+        # generic:
+        #     sandbase:
+        #         base_url: '%env(SANDBASE_BASE_URL)%'
+        #         api_key: '%env(SANDBASE_API_KEY)%'
+        #         model_catalog: 'Symfony\AI\Platform\Bridge\Generic\ModelCatalog'
+
+    # see https://symfony.com/doc/current/ai/bundles/ai-bundle.html
+    agent:
+        default:
+            platform: 'ai.platform.ollama'
+            model: 'qwen2.5:3b'
+            prompt: 'You are a helpful assistant.'
+            tools:
+                # Step 4: simple capability tool (the model can't know the real time)
+                - 'App\Agent\Tool\CurrentTimeTool'
+                # Step 7: tools over the REAL crm database (PostgreSQL)
+                - 'App\Agent\Tool\PipelineTool'          # pipeline_summary
+                - 'App\Agent\Tool\CompanySearchTool'     # find_companies
+                - 'App\Agent\Tool\CompanyProfileTool'    # company_profile
+
+        # STEP 8 — a second, TOOL-FREE agent whose only job is turning a
+        # sales note into a typed DealDraft (structured output).
+        # Why separate? extraction needs a focused prompt, and Ollama's
+        # JSON-schema `format` cannot be combined with tool calling.
+        deal_drafter:
+            platform: 'ai.platform.ollama'
+            model: 'qwen2.5:3b'
+            prompt: |
+                You turn a sales rep's free-text note into a CRM deal draft.
+                Be conservative: extract only what the note says.
+                - title: short name of the opportunity (not the whole sentence)
+                - company: customer name as mentioned (prefer an exact known CRM company name)
+                - value: EUR amount as a plain number; 0 if no amount is mentioned
+                - stage: lead unless the note clearly says it is further along
+                - closeDate: YYYY-MM-DD if a date/period is mentioned, "" otherwise
+                Never invent a price or a date that the note does not support.
+
+    # see https://symfony.com/doc/current/ai/components/store.html
+    store:
