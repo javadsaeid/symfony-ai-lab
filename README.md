@@ -1,5 +1,7 @@
 # Symfony AI Lab 🤖
 
+[![CI](https://github.com/javadsaeid/symfony-ai-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/javadsaeid/symfony-ai-lab/actions/workflows/ci.yml)
+
 A simple, step-by-step project to **learn AI engineering** using
 [Symfony](https://symfony.com) and [Symfony AI](https://symfony.com/doc/current/ai/index.html).
 
