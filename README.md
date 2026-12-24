@@ -37,6 +37,10 @@ the final code step by step — read them alongside the files they discuss
 
 ![CRM dashboard with pipeline bars and deal intake](docs/screenshots/dashboard.png)
 
+**Deal intake in action** — note → AI draft → edit → confirm → row + bars update live:
+
+![Deal intake demo: drafting and confirming a deal from a note](docs/screenshots/intake-demo.gif)
+
 **Company page** — deals with stage quick-edit + stage log, activity timeline:
 
 ![Company page for Acme Manufacturing](docs/screenshots/company.png)
@@ -44,6 +48,10 @@ the final code step by step — read them alongside the files they discuss
 **Chat** — sender labels, timestamps, persisted conversation:
 
 ![Chat with the agent](docs/screenshots/chat.png)
+
+**Semantic search over CRM notes (Step 10)** — asking by meaning, answered from the closest notes:
+
+![Semantic search demo: finding the discount/CFO notes by meaning](docs/screenshots/search-demo.gif)
 
 ## Prerequisites
 
